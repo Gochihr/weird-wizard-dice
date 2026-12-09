@@ -114,6 +114,24 @@ test('abilities: title and description are cleaned, line breaks kept, unusable o
   assert.deepEqual(store.create({ name: 'Old' }).abilities, []);
 });
 
+test('notes work like abilities: title and description, cleaned, kept, and backed up', () => {
+  const store = createCharacterStore(fakeStorage());
+  const c = store.create({
+    name: 'Thorin',
+    abilities: [{ title: 'Climb', description: 'Up walls.' }],
+    notes: [{ title: ' Innkeeper ', description: 'Owes me\r\na favour.' }, { title: '' }, 'junk', { title: 'Map', description: '' }],
+  });
+  assert.deepEqual(c.notes.map((n) => [n.title, n.description]), [['Innkeeper', 'Owes me\na favour.'], ['Map', '']]);
+  assert.deepEqual(c.abilities.map((a) => a.title), ['Climb']); // the two lists are separate
+  assert.deepEqual(store.create({ name: 'Old' }).notes, []);
+
+  const again = store.update(c.id, { ...c, name: 'Thorin II' });
+  assert.deepEqual(again.notes.map((n) => n.id), c.notes.map((n) => n.id));
+  const b = createCharacterStore(fakeStorage());
+  b.importText(JSON.stringify(store.exportData()));
+  assert.equal(b.get(c.id).notes[0].title, 'Innkeeper');
+});
+
 test('equipment: names and counts are cleaned and capped; blank lines are allowed', () => {
   const store = createCharacterStore(fakeStorage());
   const c = store.create({

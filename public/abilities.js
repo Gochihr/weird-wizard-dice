@@ -1,4 +1,4 @@
-// The "Add / Edit ability" popup: just a title and a description.
+// The "Add / Edit" popup shared by Abilities and Notes: just a title and a description.
 
 import { $ } from './util.js';
 
@@ -14,17 +14,20 @@ function showError(message) {
 function resetDeleteButton() {
   clearTimeout(deleteArmed);
   deleteArmed = null;
-  $('#ab-delete').textContent = 'Delete ability';
+  $('#ab-delete').textContent = $('#ab-delete').dataset.label || 'Delete ability';
 }
 
 /**
  * Open the popup. Pass an existing { title, description } to edit it, or null for a new one.
+ * `noun` ('ability' or 'note') is the word used in the popup; `placeholder` is an example title.
  * handlers.onSave({ title, description }) and handlers.onDelete() may throw; the message is shown in the popup.
  */
-export function openAbilityEditor(ability, { onSave, onDelete } = {}) {
-  handlers = { onSave, onDelete };
+export function openAbilityEditor(ability, { onSave, onDelete, noun = 'ability', placeholder = 'Second Wind' } = {}) {
+  handlers = { onSave, onDelete, noun };
   const isNew = !ability;
-  $('#ab-title').textContent = isNew ? 'New ability' : 'Edit ability';
+  $('#ab-title').textContent = isNew ? `New ${noun}` : `Edit ${noun}`;
+  $('#ab-name').placeholder = placeholder;
+  $('#ab-delete').dataset.label = `Delete ${noun}`;
   $('#ab-name').value = ability?.title ?? '';
   $('#ab-desc').value = ability?.description ?? '';
   $('#ab-delete').hidden = isNew;
@@ -38,7 +41,7 @@ $('#ab-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const title = $('#ab-name').value.trim();
   if (!title) {
-    showError('Give the ability a title.');
+    showError(`Give the ${handlers.noun ?? 'ability'} a title.`);
     $('#ab-name').focus();
     return;
   }

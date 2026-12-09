@@ -87,8 +87,11 @@ contains no secrets (see "Keep your webhook private").
    **Edit** button lets you change or delete it.
 9. **Equipment:** tap **+ Add Item** for a new line, type the item's name, and use **− / +** (or type) for how many
    you have. **✕** removes a line, and **Sort A–Z** puts the list in alphabetical order by name.
-   Abilities and equipment belong to the character, are saved in this browser like everything else, and are included
-   in *Download backup*. They aren't posted to Discord.
+10. **Notes** (below Equipment) works just like Abilities: **+ Add Note**, a title and some text, tap a title to read it,
+   **Edit** to change or delete it. Use it for anything you want to jot down about your character or the story.
+
+Abilities, equipment and notes belong to the character, are saved in this browser like everything else, and are included
+in *Download backup*. They aren't posted to Discord.
 
 ## Rules used
 
@@ -104,7 +107,7 @@ Double-click **`start.bat`** (needs [Node.js](https://nodejs.org), LTS) or run:
 
 ```bash
 npm start     # http://localhost:3000, a tiny static file server for previewing public/
-npm test      # 55 tests, no dependencies to install
+npm test      # 56 tests, no dependencies to install
 ```
 
 ## Files

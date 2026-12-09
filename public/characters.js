@@ -8,6 +8,7 @@ export const MAX_CHARACTERS = 40;
 export const MAX_SHORTCUTS = 24;
 export const MAX_HEALTH = 999; // also the cap for damage
 export const MAX_ABILITIES = 60;
+export const MAX_NOTES = 60;
 export const MAX_ITEMS = 100;
 export const MAX_QTY = 9999;
 export const MAX_STAT_LENGTH = 10;
@@ -87,12 +88,13 @@ export function cleanCharacter(input, id = makeId()) {
   const damage = intIn(input?.damage, 0, MAX_HEALTH);
   const abilities = cleanList(input?.abilities, cleanAbility, MAX_ABILITIES);
   const equipment = cleanList(input?.equipment, cleanItem, MAX_ITEMS);
+  const notes = cleanList(input?.notes, cleanAbility, MAX_NOTES); // same shape as an ability: title + description
   // Short free-text stats (Size can be a fraction like 1/2, Speed might be "10 (fly 20)"), so no number-only rule.
   const stat = (v) => cleanText(v, MAX_STAT_LENGTH);
   return {
     id, name, color, avatarUrl, mods, health, damage,
     defense: stat(input?.defense), speed: stat(input?.speed), size: stat(input?.size),
-    abilities, equipment, shortcuts,
+    abilities, equipment, notes, shortcuts,
   };
 }
 

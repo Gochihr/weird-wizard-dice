@@ -1,7 +1,7 @@
 import { $, h, memory, toast } from './util.js';
 import { openCharacterEditor, openShortcutSaver } from './editor.js';
 import { initSettings } from './setup.js';
-import { characterStore, MAX_ABILITIES, MAX_ITEMS, MAX_QTY } from './characters.js';
+import { characterStore, MAX_ABILITIES, MAX_NOTES, MAX_ITEMS, MAX_QTY } from './characters.js';
 import { openAbilityEditor } from './abilities.js';
 import { performRoll, MAX_BOONS_BANES } from './dice.js';
 import { buildPayload, postToDiscord } from './discord.js';
@@ -424,54 +424,75 @@ function saveHealth(changes) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Abilities (a title with a description you can expand)               */
+/* Abilities and Notes: a title with a description you can expand      */
 /* ------------------------------------------------------------------ */
 
-const openAbilities = new Set(); // which ones are expanded, so they stay open after an edit
+/**
+ * One expandable list card. `field` is the character field it edits ('abilities' or 'notes'),
+ * and `noun` / `plural` are the words shown to the player.
+ */
+function createEntryCard({ field, noun, plural, cardId, listId, addId, max, placeholder }) {
+  const expanded = new Set(); // which entries are open, so they stay open after an edit
 
-export function renderAbilities() {
-  const c = selectedCharacter();
-  $('#abilities-card').hidden = !c;
-  if (!c) return;
-  const editAbility = (a) =>
-    openAbilityEditor(a, {
+  function render() {
+    const c = selectedCharacter();
+    $(cardId).hidden = !c;
+    if (!c) return;
+    const entries = c[field];
+    const edit = (entry) =>
+      openAbilityEditor(entry, {
+        noun, placeholder,
+        onSave: (data) => {
+          saveFields({ [field]: entries.map((x) => (x.id === entry.id ? { ...x, ...data } : x)) });
+          render();
+        },
+        onDelete: () => {
+          saveFields({ [field]: entries.filter((x) => x.id !== entry.id) });
+          render();
+        },
+      });
+    $(listId).replaceChildren(
+      ...(entries.length
+        ? entries.map((entry) =>
+            h('details',
+              {
+                class: 'ability', open: expanded.has(entry.id),
+                ontoggle: (e) => { if (e.target.open) expanded.add(entry.id); else expanded.delete(entry.id); },
+              },
+              h('summary', { text: entry.title }),
+              h('div', { class: 'ability-body' },
+                h('p', { text: entry.description || 'No description yet.' }),
+                h('button', { class: 'btn small ghost', type: 'button', text: 'Edit', onclick: () => edit(entry) }))))
+        : [h('p', { class: 'empty', text: `No ${plural} yet.` })]),
+    );
+  }
+
+  function add() {
+    const c = selectedCharacter();
+    if (!c) return;
+    if (c[field].length >= max) return toast(`That's the most ${plural} you can add.`);
+    openAbilityEditor(null, {
+      noun, placeholder,
       onSave: (data) => {
-        saveFields({ abilities: c.abilities.map((x) => (x.id === a.id ? { ...x, ...data } : x)) });
-        renderAbilities();
-      },
-      onDelete: () => {
-        saveFields({ abilities: c.abilities.filter((x) => x.id !== a.id) });
-        renderAbilities();
+        saveFields({ [field]: [...c[field], data] });
+        expanded.add(characterStore.get(c.id)[field].at(-1).id); // show the new one open
+        render();
       },
     });
-  $('#ability-list').replaceChildren(
-    ...(c.abilities.length
-      ? c.abilities.map((a) =>
-          h('details',
-            {
-              class: 'ability', open: openAbilities.has(a.id),
-              ontoggle: (e) => { if (e.target.open) openAbilities.add(a.id); else openAbilities.delete(a.id); },
-            },
-            h('summary', { text: a.title }),
-            h('div', { class: 'ability-body' },
-              h('p', { text: a.description || 'No description yet.' }),
-              h('button', { class: 'btn small ghost', type: 'button', text: 'Edit', onclick: () => editAbility(a) }))))
-      : [h('p', { class: 'empty', text: 'No abilities yet.' })]),
-  );
+  }
+
+  $(addId).addEventListener('click', add);
+  return render;
 }
 
-function addAbility() {
-  const c = selectedCharacter();
-  if (!c) return;
-  if (c.abilities.length >= MAX_ABILITIES) return toast('That\'s the most abilities you can add.');
-  openAbilityEditor(null, {
-    onSave: (data) => {
-      saveFields({ abilities: [...c.abilities, data] });
-      openAbilities.add(characterStore.get(c.id).abilities.at(-1).id); // show the new one open
-      renderAbilities();
-    },
-  });
-}
+export const renderAbilities = createEntryCard({
+  field: 'abilities', noun: 'ability', plural: 'abilities', max: MAX_ABILITIES,
+  cardId: '#abilities-card', listId: '#ability-list', addId: '#add-ability', placeholder: 'Second Wind',
+});
+export const renderNotes = createEntryCard({
+  field: 'notes', noun: 'note', plural: 'notes', max: MAX_NOTES,
+  cardId: '#notes-card', listId: '#note-list', addId: '#add-note', placeholder: 'The innkeeper owes me a favour',
+});
 
 /* ------------------------------------------------------------------ */
 /* Equipment (a name and a count per line)                             */
@@ -645,6 +666,7 @@ export function renderAll() {
   renderShortcuts();
   renderAbilities();
   renderEquipment();
+  renderNotes();
   setBusy(state.busy);
 }
 
@@ -744,7 +766,6 @@ function init() {
   });
 
   initHealth();
-  $('#add-ability').addEventListener('click', addAbility);
   $('#add-item').addEventListener('click', addItem);
   $('#sort-items').addEventListener('click', sortItems);
 

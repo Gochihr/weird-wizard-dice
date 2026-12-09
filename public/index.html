@@ -141,6 +141,14 @@
           <button id="sort-items" class="btn small ghost" type="button" title="Sort the list A to Z by name">Sort A–Z</button>
         </div>
       </section>
+
+      <section id="notes-card" class="card" aria-labelledby="nt-h" hidden>
+        <h2 id="nt-h">Notes</h2>
+        <div id="note-list" class="ability-list"></div>
+        <div class="row">
+          <button id="add-note" class="btn small ghost" type="button">+ Add Note</button>
+        </div>
+      </section>
     </div>
 
     <div class="col">
@@ -206,7 +214,7 @@
       </div>
       <div class="field">
         <label for="ab-desc">Description</label>
-        <textarea id="ab-desc" rows="7" maxlength="2000" placeholder="What does it do?"></textarea>
+        <textarea id="ab-desc" rows="7" maxlength="2000" placeholder="Write the details here"></textarea>
       </div>
       <p id="ab-error" class="post-note err" role="alert" hidden></p>
       <div class="dialog-actions">
