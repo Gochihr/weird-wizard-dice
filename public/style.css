@@ -307,6 +307,9 @@ label.field > span { font-weight: 600; font-size: .92rem; }
   font-variant-numeric: tabular-nums;
 }
 .hp-tile input { border-bottom: 2px dashed var(--line); border-radius: 0; }
+/* Defense / Speed / Size sit in a row above Health, Damage and Left */
+.hp-tiles.stats { margin-bottom: 10px; }
+.hp-tile.stat input { font-size: 1.5rem; min-height: 40px; line-height: 40px; }
 .hp-tile.dmg { border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
 .hp-tile.dmg > span { color: var(--bad); }
 .hp-tile.left { border-color: color-mix(in srgb, var(--good) 50%, var(--line)); }

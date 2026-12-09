@@ -63,7 +63,8 @@ contains no secrets (see "Keep your webhook private").
    (or tap **Someone else**, which asks for your name, and roll as a guest).
    Every card has a **▾** button in its top-right corner that folds it up to save scrolling. The page remembers which
    cards you folded.
-3. **Health & Damage** (appears once a character is selected): **Health** is your maximum and **Damage** is what
+3. **Health & Damage** (appears once a character is selected): a row of **Defense**, **Speed** and **Size** boxes sits
+   on top, so type those in once (short text, so a Size like `1/2` works). Below them, **Health** is your maximum and **Damage** is what
    you've taken, and they're tracked separately. **Left** is worked out for you, with a bar that turns amber and then
    red. Set the amount with − / +, then tap **Take damage** or **Heal**. You can also type straight into the Health or
    Damage boxes.
@@ -103,7 +104,7 @@ Double-click **`start.bat`** (needs [Node.js](https://nodejs.org), LTS) or run:
 
 ```bash
 npm start     # http://localhost:3000, a tiny static file server for previewing public/
-npm test      # 54 tests, no dependencies to install
+npm test      # 55 tests, no dependencies to install
 ```
 
 ## Files

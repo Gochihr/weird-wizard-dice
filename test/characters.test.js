@@ -71,6 +71,23 @@ test('quick d20 rolls can carry boons and banes (capped at 3); other types ignor
   assert.deepEqual([b.list()[0].shortcuts[0].boons, b.list()[0].shortcuts[0].banes], [2, 1]);
 });
 
+test('defense, speed and size are short text, cleaned, and survive edits and backups', () => {
+  const store = createCharacterStore(fakeStorage());
+  const c = store.create({ name: 'Thorin', defense: ' 12 ', speed: 10, size: '1/2' });
+  assert.deepEqual([c.defense, c.speed, c.size], ['12', '10', '1/2']);
+
+  const long = store.create({ name: 'Long', defense: 'x'.repeat(40), size: null });
+  assert.equal(long.defense.length, 10);
+  assert.deepEqual([long.speed, long.size], ['', '']); // characters saved before this feature have none
+  assert.deepEqual([store.create({ name: 'Old' }).defense, store.create({ name: 'Old2' }).size], ['', '']);
+
+  const again = store.update(c.id, { ...c, health: 15 });
+  assert.deepEqual([again.defense, again.speed, again.size], ['12', '10', '1/2']);
+  const b = createCharacterStore(fakeStorage());
+  b.importText(JSON.stringify(store.exportData()));
+  assert.deepEqual([b.get(c.id).defense, b.get(c.id).size], ['12', '1/2']);
+});
+
 test('abilities: title and description are cleaned, line breaks kept, unusable ones dropped', () => {
   const store = createCharacterStore(fakeStorage());
   const c = store.create({

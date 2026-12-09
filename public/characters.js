@@ -10,6 +10,7 @@ export const MAX_HEALTH = 999; // also the cap for damage
 export const MAX_ABILITIES = 60;
 export const MAX_ITEMS = 100;
 export const MAX_QTY = 9999;
+export const MAX_STAT_LENGTH = 10;
 const DEFAULT_COLOR = '#8e6bd8';
 
 function intIn(value, lo, hi, fallback = 0) {
@@ -86,7 +87,13 @@ export function cleanCharacter(input, id = makeId()) {
   const damage = intIn(input?.damage, 0, MAX_HEALTH);
   const abilities = cleanList(input?.abilities, cleanAbility, MAX_ABILITIES);
   const equipment = cleanList(input?.equipment, cleanItem, MAX_ITEMS);
-  return { id, name, color, avatarUrl, mods, health, damage, abilities, equipment, shortcuts };
+  // Short free-text stats (Size can be a fraction like 1/2, Speed might be "10 (fly 20)"), so no number-only rule.
+  const stat = (v) => cleanText(v, MAX_STAT_LENGTH);
+  return {
+    id, name, color, avatarUrl, mods, health, damage,
+    defense: stat(input?.defense), speed: stat(input?.speed), size: stat(input?.size),
+    abilities, equipment, shortcuts,
+  };
 }
 
 const validId = (id) => (typeof id === 'string' && /^[\w-]{1,64}$/.test(id) ? id : undefined);

@@ -383,6 +383,10 @@ export function renderHealth() {
   $('#health-card').hidden = !c;
   if (!c) return;
 
+  $('#st-defense').value = c.defense;
+  $('#st-speed').value = c.speed;
+  $('#st-size').value = c.size;
+
   const hasMax = c.health > 0;
   const left = Math.max(0, c.health - c.damage);
   $('#hp-max').value = hasMax ? String(c.health) : '';
@@ -574,6 +578,11 @@ function initHealth() {
   // Health and Damage can also be typed in directly.
   $('#hp-max').addEventListener('change', (e) => saveHealth({ health: clampHp(e.target.value) }));
   $('#hp-damage').addEventListener('change', (e) => saveHealth({ damage: clampHp(e.target.value) }));
+
+  // Defense, Speed and Size are short notes saved as typed.
+  for (const key of ['defense', 'speed', 'size']) {
+    $(`#st-${key}`).addEventListener('change', (e) => saveHealth({ [key]: e.target.value }));
+  }
 }
 
 /* ------------------------------------------------------------------ */
