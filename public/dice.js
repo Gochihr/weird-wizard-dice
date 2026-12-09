@@ -190,7 +190,8 @@ export function rollExpression({ expression, boons = 0, banes = 0 } = {}, rand =
 
 /**
  * Perform a roll request from the page.
- * request: { type: 'd20' | 'damage' | 'custom', label, name, modifiers, expression, boons, banes }
+ * request: { type: 'd20' | 'damage' | 'custom', label, name, modifiers, expression, boons, banes,
+ *            damage }   (damage: optional dice expression, only used with type 'd20')
  * Returns a plain, JSON-friendly result object.
  */
 export function performRoll(request = {}, { rand = defaultRand, name } = {}) {
@@ -206,10 +207,16 @@ export function performRoll(request = {}, { rand = defaultRand, name } = {}) {
   };
 
   if (type === 'd20') {
-    return {
+    const result = {
       ...base,
       ...rollD20({ modifiers: request.modifiers, boons: request.boons, banes: request.banes }, rand),
     };
+    // "Roll damage together": the damage dice are rolled in the same breath (no boons/banes on damage).
+    if (String(request.damage ?? '').trim()) {
+      const { expression, groups, total } = rollExpression({ expression: request.damage }, rand);
+      result.damage = { expression, groups, total };
+    }
+    return result;
   }
   return {
     ...base,

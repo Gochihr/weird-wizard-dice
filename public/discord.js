@@ -43,8 +43,14 @@ export function describeBreakdown(r) {
   return text;
 }
 
+/** The damage that was rolled together with a d20, as its own block under the main roll. */
+function damageText(result) {
+  return result.damage ? `\n### Damage ${result.damage.total}\n${describeBreakdown(result.damage)}` : '';
+}
+
 export function buildPayload(result, character = null) {
-  const title = [TYPE_NAMES[result.type], result.label].filter(Boolean).join(' · ');
+  const typeName = result.damage ? 'd20 + Damage' : TYPE_NAMES[result.type];
+  const title = [typeName, result.label].filter(Boolean).join(' · ');
   // Tint the card with the character's colour so the DM can spot who rolled at a glance.
   const color = /^#[0-9a-f]{6}$/i.test(result.color ?? '') ? parseInt(result.color.slice(1), 16) : DEFAULT_COLOR;
 
@@ -53,7 +59,7 @@ export function buildPayload(result, character = null) {
     embeds: [
       {
         title: title || 'Roll',
-        description: `# ${result.total}\n${describeBreakdown(result)}`,
+        description: `# ${result.total}\n${describeBreakdown(result)}${damageText(result)}`,
         color,
         timestamp: result.at,
       },

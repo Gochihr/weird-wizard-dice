@@ -38,6 +38,9 @@
 
 * { box-sizing: border-box; }
 
+/* Make the hidden attribute win over any display rule (e.g. .field is display: flex). */
+[hidden] { display: none !important; }
+
 html { -webkit-text-size-adjust: 100%; }
 
 body {
@@ -205,6 +208,24 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: v
 .dice-group.bane .die.kept { border-color: var(--bane); color: var(--bane); }
 
 .cancel-note { color: var(--muted); font-size: .9rem; }
+.damage-part { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.damage-head { color: var(--muted); font-weight: 600; }
+.damage-head b { color: var(--text); font-size: 2.4rem; font-weight: 900; margin-left: 6px; }
+
+/* ---------- collapsible cards ---------- */
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.card-head h2 { margin: 0; }
+.fold-btn {
+  appearance: none; cursor: pointer; flex: none; width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--card-2); color: var(--text); font-size: 1rem; line-height: 1;
+  display: inline-grid; place-items: center; transition: transform .15s ease;
+}
+.fold-btn:hover { background: var(--line); }
+.fold-btn:focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 2px; }
+.card.collapsed .fold-btn { transform: rotate(-90deg); }
+.card.collapsed .card-head { margin-bottom: 0; }
+.card.collapsed .card-body { display: none; }
+@media (prefers-reduced-motion: reduce) { .fold-btn { transition: none; } }
 .post-note { margin-top: 12px; font-size: .9rem; color: var(--muted); }
 .post-note.ok { color: var(--good); }
 .post-note.err { color: var(--bad); }
@@ -245,6 +266,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); }
   .sc-edit .type { grid-column: auto; }
 }
 .sc-edit .field { margin-top: 0; min-width: 0; }
+.sc-edit .full { grid-column: 1 / -1; }
+.check-line { display: flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 600; cursor: pointer; }
 .sc-edit input, .sc-edit select { min-height: 42px; background: var(--card); }
 label.field > span { font-weight: 600; font-size: .92rem; }
 /* ---------- health & damage ---------- */
@@ -266,6 +289,12 @@ label.field > span { font-weight: 600; font-size: .92rem; }
 .hp-tile.left > span { color: var(--good); }
 .hp-tile.left.down { border-color: var(--bad); }
 .hp-tile.left.down output { color: var(--bad); }
+/* Amount stepper, Take damage and Heal all on one line */
+.hp-actions { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px; margin-top: 12px; align-items: stretch; }
+.hp-amount { display: grid; grid-template-columns: 38px 46px 38px; gap: 4px; align-items: center; }
+.hp-amount .step-btn { width: 38px; height: 38px; font-size: 1.3rem; }
+.hp-amount input { min-height: 46px; padding: 4px; text-align: center; font-size: 1.25rem; font-weight: 800; }
+.hp-actions .btn { min-height: 50px; padding: 0 8px; font-size: .95rem; line-height: 1.15; }
 .hp-bar { height: 14px; margin-top: 12px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line); overflow: hidden; }
 .hp-fill { height: 100%; width: 100%; border-radius: 999px; transition: width .25s ease; background: var(--good); }
 .hp-fill.mid { background: var(--bane); }

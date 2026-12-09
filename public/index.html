@@ -56,18 +56,20 @@
         <div id="hp-bar" class="hp-bar" role="progressbar" aria-label="Health left" aria-valuemin="0" aria-valuemax="100" hidden>
           <div id="hp-fill" class="hp-fill"></div>
         </div>
-        <div class="field">
-          <label for="hp-amount">Amount</label>
-          <div class="num-stepper">
+        <div class="hp-actions">
+          <div class="hp-amount" role="group" aria-label="Amount">
             <button id="hp-amt-minus" class="step-btn" type="button" aria-label="Lower amount">−</button>
-            <input id="hp-amount" type="number" min="1" max="999" step="1" value="1" inputmode="numeric">
+            <input id="hp-amount" type="number" min="1" max="999" step="1" value="1" inputmode="numeric" aria-label="Amount of damage or healing">
             <button id="hp-amt-plus" class="step-btn" type="button" aria-label="Raise amount">+</button>
           </div>
+          <button id="hp-hurt" class="btn hurt" type="button">Take damage</button>
+          <button id="hp-heal" class="btn ghost" type="button">Heal</button>
         </div>
-        <div class="row">
-          <button id="hp-hurt" class="btn big hurt" type="button">Take damage</button>
-          <button id="hp-heal" class="btn big ghost" type="button">Heal</button>
-        </div>
+      </section>
+
+      <section id="shortcuts-card" class="card" aria-labelledby="sc-h" hidden>
+        <h2 id="sc-h">★ My quick rolls</h2>
+        <div id="shortcuts" class="shortcut-grid"></div>
       </section>
 
       <section class="card" aria-labelledby="roll-h">
@@ -108,11 +110,6 @@
           <button id="roll-custom" class="btn big ghost roll-btn" type="button">Roll dice</button>
           <button id="save-damage" class="btn small ghost" type="button" title="Save this damage roll as a one-tap button for your character">★ Save</button>
         </div>
-      </section>
-
-      <section id="shortcuts-card" class="card" aria-labelledby="sc-h" hidden>
-        <h2 id="sc-h">★ My quick rolls</h2>
-        <div id="shortcuts" class="shortcut-grid"></div>
       </section>
     </div>
 

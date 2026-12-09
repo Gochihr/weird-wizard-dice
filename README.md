@@ -60,20 +60,26 @@ contains no secrets (see "Keep your webhook private").
 
 1. Open the link your GM sent. You should see **Discord connected**.
 2. **Who's rolling?** Tap **+ New character** the first time and fill in your name and attribute modifiers
-   (or just type your name and roll as a guest).
+   (or tap **Someone else**, which asks for your name, and roll as a guest).
+   Every card has a **▾** button in its top-right corner that folds it up to save scrolling. The page remembers which
+   cards you folded.
 3. **Health & Damage** (appears once a character is selected): **Health** is your maximum and **Damage** is what
    you've taken, and they're tracked separately. **Left** is worked out for you, with a bar that turns amber and then
-   red. Set the amount, then tap **Take damage** or **Heal**. You can also type straight into the Health or Damage boxes.
+   red. Set the amount with − / +, then tap **Take damage** or **Heal**. You can also type straight into the Health or
+   Damage boxes.
    Set your Health when you make your character (or any time via *Edit this character*).
    This is for your own tracking; it isn't posted to Discord.
-4. **d20 roll** — optionally pick an attribute, set an **Other bonus**, and tap **+** for any **Boons** or **Banes**
+4. **My quick rolls** sit right under Health & Damage: one tap rolls a saved setup.
+5. **d20 roll** — optionally pick an attribute (tap it again to un-pick it), set an **Other bonus**, and tap **+** for any **Boons** or **Banes**
    (max 3 of each), then **Roll d20**. Discord shows the d20, each modifier, any boon/bane die and the total. The DM
    decides what it means. After each d20 roll the attribute goes back to **None** and the bonus, boons and banes reset.
-5. **Damage & other dice** — type dice like `1d8+2`, or tap `+d6`-style buttons, then **Roll Damage**. (Boons and banes
+6. **Damage & other dice** — type dice like `1d8+2`, or tap `+d6`-style buttons, then **Roll Damage**. (Boons and banes
    only apply to d20 rolls.)
-6. **★ Save** stores a d20 setup (attribute, bonus, boons and banes) or a damage roll as a one-tap button under
+7. **★ Save** stores a d20 setup (attribute, bonus, boons and banes) or a damage roll as a one-tap button under
    **My quick rolls**. Tapping a saved d20 roll also adds any boons or banes you've set on the page. You can edit a
-   quick roll's boons and banes under *Edit this character*.
+   quick roll under *Edit this character*. For a d20 quick roll, tick **Roll damage together** and type the damage
+   dice (like `1d8+2`): one tap then rolls the d20 and the damage and posts both in a single Discord message
+   (the damage is shown separately and isn't added into the d20 total).
 
 ## Rules used
 
@@ -89,7 +95,7 @@ Double-click **`start.bat`** (needs [Node.js](https://nodejs.org), LTS) or run:
 
 ```bash
 npm start     # http://localhost:3000, a tiny static file server for previewing public/
-npm test      # 49 tests, no dependencies to install
+npm test      # 52 tests, no dependencies to install
 ```
 
 ## Files

@@ -63,12 +63,16 @@ function shortcutRow(s, index) {
     field(label, h('select', { onchange: (e) => { s[key] = Number(e.target.value); } },
       ...Array.from({ length: MAX_BOONS_BANES + 1 }, (_, n) =>
         h('option', { value: String(n), text: String(n), selected: n === (s[key] ?? 0) }))));
+  // Only shown while "Roll damage together" is ticked.
+  const damageInput = h('input', { value: s.damage ?? '', maxlength: 80, placeholder: '1d8+2', autocapitalize: 'off', spellcheck: false, oninput: (e) => { s.damage = e.target.value; } });
+  const damageField = field('Damage dice', damageInput, 'full');
+  damageField.hidden = !s.withDamage;
   const row = h('div', { class: 'sc-edit' },
     field('Name', h('input', { value: s.label ?? '', maxlength: 40, placeholder: 'Longsword', oninput: (e) => { s.label = e.target.value; } }), 'name'),
     field('Type', h('select', {
       onchange: (e) => {
         s.type = e.target.value;
-        if (s.type === 'd20') { s.attribute ??= ''; s.bonus ??= 0; s.boons ??= 0; s.banes ??= 0; } else { s.expression ??= ''; }
+        if (s.type === 'd20') { s.attribute ??= ''; s.bonus ??= 0; s.boons ??= 0; s.banes ??= 0; s.withDamage ??= false; s.damage ??= ''; } else { s.expression ??= ''; }
         renderShortcutRows();
       },
     }, ...SHORTCUT_TYPES.map(([value, text]) => h('option', { value, text, selected: value === s.type }))), 'type'),
@@ -80,6 +84,13 @@ function shortcutRow(s, index) {
           field('Bonus', h('input', { type: 'number', min: -99, max: 99, value: s.bonus ?? 0, oninput: (e) => { s.bonus = e.target.value; } })),
           count('boons', 'Boons'),
           count('banes', 'Banes'),
+          h('label', { class: 'check-line full' },
+            h('input', {
+              type: 'checkbox', checked: Boolean(s.withDamage),
+              onchange: (e) => { s.withDamage = e.target.checked; damageField.hidden = !e.target.checked; if (e.target.checked) damageInput.focus(); },
+            }),
+            'Roll damage together'),
+          damageField,
         ]
       : [field('Dice', h('input', { value: s.expression ?? '', maxlength: 80, placeholder: '1d8+2', autocapitalize: 'off', spellcheck: false, oninput: (e) => { s.expression = e.target.value; } }), 'dice')]),
   );
@@ -135,6 +146,7 @@ async function saveCharacter(event) {
         ...s,
         label: (s.label ?? '').trim(),
         expression: (s.expression ?? '').trim(),
+        damage: (s.damage ?? '').trim(),
       })),
     };
     const character = isNew ? characters.create(body) : characters.update(draft.id, body);
@@ -202,7 +214,7 @@ $('#c-cancel').addEventListener('click', () => $('#char-dialog').close());
 $('#c-delete').addEventListener('click', deleteCharacter);
 $('#c-add-sc').addEventListener('click', () => {
   if (draft.shortcuts.length >= 24) return showError($('#c-error'), 'That\'s the most quick rolls you can save.');
-  draft.shortcuts.push({ label: '', type: 'd20', attribute: '', bonus: 0, boons: 0, banes: 0 });
+  draft.shortcuts.push({ label: '', type: 'd20', attribute: '', bonus: 0, boons: 0, banes: 0, withDamage: false, damage: '' });
   renderShortcutRows();
   $('#c-shortcuts').lastElementChild?.querySelector('input')?.focus();
 });

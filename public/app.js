@@ -160,9 +160,10 @@ function renderDiceChips() {
 /** Attribute picker: "None" plus one chip per attribute showing the character's modifier. */
 export function renderAttributeChips() {
   const c = selectedCharacter();
+  // Tapping the chosen attribute again un-picks it (back to "no attribute").
   const choose = (key) => {
-    state.attr = key;
-    memory.set('attr', key);
+    state.attr = state.attr === key ? '' : key;
+    memory.set('attr', state.attr);
     renderAttributeChips();
   };
   if (!c) state.attr = '';
@@ -170,11 +171,11 @@ export function renderAttributeChips() {
   $('#attr-chips').hidden = !c;
   $('#attr-chips').replaceChildren(
     ...(c
-      ? [['', 'None'], ...ATTRIBUTES].map(([key, label]) =>
+      ? ATTRIBUTES.map(([key, label]) =>
           h('button',
             { class: 'chip', type: 'button', role: 'radio', 'aria-checked': state.attr === key, onclick: () => choose(key) },
             label,
-            key && h('span', { class: 'mod-value', text: signed(c.mods[key] ?? 0) })))
+            h('span', { class: 'mod-value', text: signed(c.mods[key] ?? 0) })))
       : []),
   );
   updatePreview();
@@ -195,7 +196,9 @@ export function renderShortcuts() {
   $('#shortcuts-card').hidden = list.length === 0;
   $('#shortcuts').replaceChildren(
     ...list.map((s) => {
-      const detail = s.type === 'd20' ? d20Summary(shortcutModifiers(s), s.boons, s.banes) : s.expression;
+      const detail = s.type === 'd20'
+        ? d20Summary(shortcutModifiers(s), s.boons, s.banes) + (s.withDamage ? ` · ${s.damage} damage` : '')
+        : s.expression;
       return h(
         'button',
         { class: 'shortcut-btn roll-btn', type: 'button', disabled: state.busy, onclick: () => rollShortcut(s) },
@@ -215,6 +218,7 @@ function rollShortcut(s) {
       modifiers: shortcutModifiers(s),
       boons: Math.min(MAX_BOONS_BANES, (s.boons ?? 0) + state.boons),
       banes: Math.min(MAX_BOONS_BANES, (s.banes ?? 0) + state.banes),
+      damage: s.withDamage ? s.damage : '', // rolled together, posted as one Discord message
     });
   }
   return roll({ ...base, expression: s.expression });
@@ -319,8 +323,11 @@ function postNote(r) {
   return h('p', { class: 'post-note', text: 'Discord isn\'t connected yet, so only this page shows the roll. Open Settings to connect.' });
 }
 
+/** Name for a roll's type, e.g. "d20", "Damage", or "d20 + Damage" when both were rolled together. */
+const typeName = (r) => (r.damage || r.damageTotal !== undefined ? 'd20 + Damage' : TYPE_NAMES[r.type]);
+
 function showResult(r) {
-  const title = [TYPE_NAMES[r.type], r.label].filter(Boolean).join(' · ');
+  const title = [typeName(r), r.label].filter(Boolean).join(' · ');
   const cancel = r.boons && r.banes
     ? `${r.boons} boon${r.boons > 1 ? 's' : ''} and ${r.banes} bane${r.banes > 1 ? 's' : ''} ${r.boons === r.banes ? 'cancelled out' : 'partly cancelled'}.`
     : '';
@@ -330,6 +337,9 @@ function showResult(r) {
       h('div', { class: 'total pop', text: String(r.total) }),
       renderBreakdown(r),
       cancel && h('div', { class: 'cancel-note', text: cancel }),
+      r.damage && h('div', { class: 'damage-part' },
+        h('div', { class: 'damage-head' }, 'Damage ', h('b', { text: String(r.damage.total) })),
+        renderBreakdown(r.damage)),
       postNote(r)),
   );
 }
@@ -341,7 +351,9 @@ function showResult(r) {
 function addHistory(result) {
   // Keep only what the list needs.
   const { id, at, type, label, name, total, color } = result;
-  state.history = [{ id, at, type, label, name, total, color }, ...state.history].slice(0, HISTORY_LIMIT);
+  const entry = { id, at, type, label, name, total, color };
+  if (result.damage) entry.damageTotal = result.damage.total;
+  state.history = [entry, ...state.history].slice(0, HISTORY_LIMIT);
   memory.set('history', state.history);
   renderHistory();
 }
@@ -354,10 +366,10 @@ export function renderHistory() {
   }
   list.replaceChildren(
     ...state.history.map((r) => {
-      const what = [TYPE_NAMES[r.type], r.label].filter(Boolean).join(' · ');
+      const what = [typeName(r), r.label].filter(Boolean).join(' · ');
       const li = h('li', {},
         h('span', { class: 'who', text: r.name }),
-        h('span', { class: 'num', text: String(r.total) }),
+        h('span', { class: 'num', text: r.damageTotal === undefined ? String(r.total) : `${r.total} / ${r.damageTotal}` }),
         h('span', { class: 'what', text: what }));
       if (r.color) li.style.borderLeftColor = r.color;
       return li;
@@ -490,7 +502,39 @@ export function renderAll() {
   setBusy(state.busy);
 }
 
+/* ------------------------------------------------------------------ */
+/* Collapsible cards (remembered in this browser)                      */
+/* ------------------------------------------------------------------ */
+
+function initFolding() {
+  const folded = new Set(memory.get('folded', []));
+  for (const card of document.querySelectorAll('main .card')) {
+    const title = card.querySelector('h2');
+    if (!title?.id) continue;
+    const key = title.id;
+    // Wrap everything under the title in a body, and put the title and a ▾ button in a header row.
+    const body = h('div', { class: 'card-body', id: `${key}-body` }, ...[...card.childNodes].filter((n) => n !== title));
+    const button = h('button', { class: 'fold-btn', type: 'button', 'aria-controls': body.id, text: '▾' });
+    const head = h('div', { class: 'card-head' }, title, button);
+    card.replaceChildren(head, body);
+
+    const apply = () => {
+      const collapsed = folded.has(key);
+      card.classList.toggle('collapsed', collapsed);
+      button.setAttribute('aria-expanded', String(!collapsed));
+      button.setAttribute('aria-label', `${collapsed ? 'Expand' : 'Collapse'} ${title.textContent.replace('★', '').trim()}`);
+    };
+    button.addEventListener('click', () => {
+      if (folded.has(key)) folded.delete(key); else folded.add(key);
+      memory.set('folded', [...folded]);
+      apply();
+    });
+    apply();
+  }
+}
+
 function init() {
+  initFolding();
   buildStepper($('#boon-stepper'), 'boon');
   buildStepper($('#bane-stepper'), 'bane');
   renderBoonsBanes();

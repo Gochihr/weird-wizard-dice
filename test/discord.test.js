@@ -52,6 +52,30 @@ test('payload: damage breakdown, boons and banes cancelling', () => {
   assert.match(cancel.embeds[0].description, /2 boons and 1 bane cancel — 1 boon left/);
 });
 
+test('payload: a d20 and its damage go out together in one message', () => {
+  // d20 = 14, boon die = 5, then damage 1d8 = 6.
+  const result = performRoll(
+    { type: 'd20', label: 'Sneak', modifiers: [{ label: 'Agility', value: 1 }], boons: 1, damage: '1d8+2' },
+    { rand: seq(14, 5, 6), name: 'Ann' },
+  );
+  assert.equal(result.total, 20); // damage is not added into the d20 total
+  assert.equal(result.damage.total, 8);
+  const p = buildPayload(result);
+  assert.equal(p.embeds.length, 1);
+  assert.equal(p.embeds[0].title, 'd20 + Damage · Sneak');
+  assert.match(p.embeds[0].description, /^# 20\n/);
+  assert.match(p.embeds[0].description, /\n### Damage 8\n1d8 \[6\] \+ 2/);
+
+  // No damage asked for = the old message, unchanged.
+  const plain = buildPayload(performRoll({ type: 'd20', damage: '  ' }, { rand: seq(9), name: 'Ann' }));
+  assert.equal(plain.embeds[0].title, 'd20');
+  assert.doesNotMatch(plain.embeds[0].description, /Damage/);
+});
+
+test('a bad damage expression stops the whole roll before anything is sent', () => {
+  assert.throws(() => performRoll({ type: 'd20', damage: 'nope' }, { rand: seq(9) }), /couldn't read/);
+});
+
 test('test message is harmless', () => {
   const p = buildTestPayload();
   assert.deepEqual(p.allowed_mentions, { parse: [] });

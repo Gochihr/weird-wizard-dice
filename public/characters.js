@@ -28,6 +28,18 @@ function cleanShortcut(input) {
     // Boons and banes saved with the roll (they cancel out when it's rolled).
     shortcut.boons = intIn(input.boons, 0, MAX_BOONS_BANES);
     shortcut.banes = intIn(input.banes, 0, MAX_BOONS_BANES);
+    // Optionally roll damage dice together with the d20 (one Discord message for both).
+    shortcut.withDamage = input.withDamage === true;
+    shortcut.damage = '';
+    if (shortcut.withDamage) {
+      const damage = cleanText(input.damage, 80);
+      try {
+        parseExpression(damage);
+      } catch (err) {
+        throw new RollError(`"${label}": ${err.message.replace(/^Type some dice to roll/, 'Type the damage dice to roll')}`);
+      }
+      shortcut.damage = damage;
+    }
   } else {
     const expression = cleanText(input.expression, 80);
     parseExpression(expression); // throws a friendly RollError if it's no good

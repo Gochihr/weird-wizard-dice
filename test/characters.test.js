@@ -71,6 +71,33 @@ test('quick d20 rolls can carry boons and banes (capped at 3); other types ignor
   assert.deepEqual([b.list()[0].shortcuts[0].boons, b.list()[0].shortcuts[0].banes], [2, 1]);
 });
 
+test('a quick d20 roll can also roll damage together', () => {
+  const store = createCharacterStore(fakeStorage());
+  const c = store.create({
+    name: 'Thorin',
+    shortcuts: [
+      { label: 'Axe attack', type: 'd20', attribute: 'strength', withDamage: true, damage: ' 1d8+2 ' },
+      { label: 'Unchecked', type: 'd20', withDamage: false, damage: '1d6' },
+      { label: 'Old', type: 'd20' },
+      { label: 'Plain damage', type: 'damage', expression: '1d6', withDamage: true, damage: '1d4' },
+    ],
+  });
+  const [axe, off, old, plain] = c.shortcuts;
+  assert.deepEqual([axe.withDamage, axe.damage], [true, '1d8+2']);
+  assert.deepEqual([off.withDamage, off.damage], [false, '']); // the dice are dropped while unchecked
+  assert.deepEqual([old.withDamage, old.damage], [false, '']);
+  assert.equal('withDamage' in plain, false);
+
+  // Ticked but empty or unreadable dice give a friendly error naming the roll.
+  assert.throws(() => store.update(c.id, { ...c, shortcuts: [{ label: 'Axe attack', type: 'd20', withDamage: true, damage: '' }] }), /Axe attack.*damage dice/);
+  assert.throws(() => store.update(c.id, { ...c, shortcuts: [{ label: 'Axe attack', type: 'd20', withDamage: true, damage: 'zzz' }] }), /Axe attack/);
+
+  // Survives a backup.
+  const b = createCharacterStore(fakeStorage());
+  b.importText(JSON.stringify(store.exportData()));
+  assert.deepEqual([b.list()[0].shortcuts[0].withDamage, b.list()[0].shortcuts[0].damage], [true, '1d8+2']);
+});
+
 test('health and damage are separate numbers, cleaned and capped', () => {
   const store = createCharacterStore(fakeStorage());
   const c = store.create({ name: 'Thorin', health: '12', damage: 3 });
