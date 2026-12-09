@@ -62,14 +62,18 @@ test('payload: a d20 and its damage go out together in one message', () => {
   assert.equal(result.damage.total, 8);
   const p = buildPayload(result);
   assert.equal(p.embeds.length, 1);
-  assert.equal(p.embeds[0].title, 'd20 + Damage · Sneak');
-  assert.match(p.embeds[0].description, /^# 20\n/);
+  assert.equal(p.embeds[0].title, 'Sneak · d20 + Damage');
+  assert.match(p.embeds[0].description, /^# To Hit 20\n/);
   assert.match(p.embeds[0].description, /\n### Damage 8\n1d8 \[6\] \+ 2/);
 
   // No damage asked for = the old message, unchanged.
   const plain = buildPayload(performRoll({ type: 'd20', damage: '  ' }, { rand: seq(9), name: 'Ann' }));
   assert.equal(plain.embeds[0].title, 'd20');
-  assert.doesNotMatch(plain.embeds[0].description, /Damage/);
+  assert.doesNotMatch(plain.embeds[0].description, /Damage|To Hit/);
+
+  // A plain d20 keeps "d20 · Label"; a combined roll with no label is just "d20 + Damage".
+  assert.equal(buildPayload(performRoll({ type: 'd20', label: 'Sword' }, { rand: seq(9), name: 'Ann' })).embeds[0].title, 'd20 · Sword');
+  assert.equal(buildPayload(performRoll({ type: 'd20', damage: '1d6' }, { rand: seq(9, 2), name: 'Ann' })).embeds[0].title, 'd20 + Damage');
 });
 
 test('a bad damage expression stops the whole roll before anything is sent', () => {

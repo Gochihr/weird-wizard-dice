@@ -49,8 +49,10 @@ function damageText(result) {
 }
 
 export function buildPayload(result, character = null) {
-  const typeName = result.damage ? 'd20 + Damage' : TYPE_NAMES[result.type];
-  const title = [typeName, result.label].filter(Boolean).join(' · ');
+  // A d20 rolled together with damage reads "Sword · d20 + Damage"; everything else is "d20 · Sword".
+  const title = result.damage
+    ? [result.label, 'd20 + Damage'].filter(Boolean).join(' · ')
+    : [TYPE_NAMES[result.type], result.label].filter(Boolean).join(' · ');
   // Tint the card with the character's colour so the DM can spot who rolled at a glance.
   const color = /^#[0-9a-f]{6}$/i.test(result.color ?? '') ? parseInt(result.color.slice(1), 16) : DEFAULT_COLOR;
 
@@ -59,7 +61,8 @@ export function buildPayload(result, character = null) {
     embeds: [
       {
         title: title || 'Roll',
-        description: `# ${result.total}\n${describeBreakdown(result)}${damageText(result)}`,
+        // With damage rolled together, the d20 is the attack: "To Hit 22".
+        description: `# ${result.damage ? 'To Hit ' : ''}${result.total}\n${describeBreakdown(result)}${damageText(result)}`,
         color,
         timestamp: result.at,
       },
