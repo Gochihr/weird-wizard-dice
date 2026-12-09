@@ -37,6 +37,43 @@
         </div>
       </section>
 
+      <section id="health-card" class="card" aria-labelledby="hp-h" hidden>
+        <h2 id="hp-h">Health &amp; Damage</h2>
+        <div class="hp-tiles">
+          <label class="hp-tile">
+            <span>Health</span>
+            <input id="hp-max" type="number" min="0" max="999" step="1" inputmode="numeric">
+          </label>
+          <label class="hp-tile dmg">
+            <span>Damage</span>
+            <input id="hp-damage" type="number" min="0" max="999" step="1" inputmode="numeric">
+          </label>
+          <div class="hp-tile left">
+            <span>Left</span>
+            <output id="hp-left" for="hp-max hp-damage">–</output>
+          </div>
+        </div>
+        <div id="hp-bar" class="hp-bar" role="progressbar" aria-label="Health left" aria-valuemin="0" aria-valuemax="100" hidden>
+          <div id="hp-fill" class="hp-fill"></div>
+        </div>
+        <p id="hp-note" class="hint" aria-live="polite"></p>
+        <div class="field">
+          <label for="hp-amount">Amount</label>
+          <div class="num-stepper">
+            <button id="hp-amt-minus" class="step-btn" type="button" aria-label="Lower amount">−</button>
+            <input id="hp-amount" type="number" min="1" max="999" step="1" value="1" inputmode="numeric">
+            <button id="hp-amt-plus" class="step-btn" type="button" aria-label="Raise amount">+</button>
+          </div>
+        </div>
+        <div class="row">
+          <button id="hp-hurt" class="btn big hurt" type="button">Take damage</button>
+          <button id="hp-heal" class="btn big ghost" type="button">Heal</button>
+        </div>
+        <div class="row">
+          <button id="hp-clear" class="btn small ghost" type="button">Clear all damage</button>
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="bb-h">
         <h2 id="bb-h"><span class="step">2</span> Boons &amp; Banes</h2>
         <div class="bb-grid">
@@ -115,6 +152,10 @@
       <div class="field">
         <span class="label-like" id="c-color-label"><b>Colour</b></span>
         <div id="c-swatches" class="swatches" role="radiogroup" aria-labelledby="c-color-label"></div>
+      </div>
+      <div class="field">
+        <label for="c-health">Health <span class="muted">(your maximum; damage is tracked on the main page)</span></label>
+        <input id="c-health" type="number" min="0" max="999" step="1" inputmode="numeric" placeholder="0">
       </div>
       <h3>Attribute modifiers</h3>
       <p class="hint">Type the modifier for each attribute, like +1 or −1. These get added when you pick an attribute for a roll.</p>

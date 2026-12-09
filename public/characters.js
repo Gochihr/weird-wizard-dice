@@ -6,6 +6,7 @@ import { cleanText, parseExpression, RollError, ROLL_TYPES, makeId } from './dic
 export const ATTRIBUTES = ['strength', 'agility', 'intellect', 'will'];
 export const MAX_CHARACTERS = 40;
 export const MAX_SHORTCUTS = 24;
+export const MAX_HEALTH = 999; // also the cap for damage
 const DEFAULT_COLOR = '#8e6bd8';
 
 function intIn(value, lo, hi, fallback = 0) {
@@ -41,7 +42,10 @@ export function cleanCharacter(input, id = makeId()) {
   const mods = {};
   for (const a of ATTRIBUTES) mods[a] = intIn(input?.mods?.[a], -20, 20);
   const shortcuts = Array.isArray(input?.shortcuts) ? input.shortcuts.slice(0, MAX_SHORTCUTS).map(cleanShortcut) : [];
-  return { id, name, color, avatarUrl, mods, shortcuts };
+  // Health (the maximum) and Damage (taken so far) are tracked separately. 0 health = not set yet.
+  const health = intIn(input?.health, 0, MAX_HEALTH);
+  const damage = intIn(input?.damage, 0, MAX_HEALTH);
+  return { id, name, color, avatarUrl, mods, health, damage, shortcuts };
 }
 
 const validId = (id) => (typeof id === 'string' && /^[\w-]{1,64}$/.test(id) ? id : undefined);

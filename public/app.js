@@ -362,6 +362,79 @@ export function renderHistory() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Health & damage (tracked separately, saved on the character)        */
+/* ------------------------------------------------------------------ */
+
+const MAX_HP = 999;
+const clampHp = (n) => Math.max(0, Math.min(MAX_HP, Math.trunc(Number(n)) || 0));
+
+export function renderHealth() {
+  const c = selectedCharacter();
+  $('#health-card').hidden = !c;
+  if (!c) return;
+
+  const hasMax = c.health > 0;
+  const left = Math.max(0, c.health - c.damage);
+  $('#hp-max').value = hasMax ? String(c.health) : '';
+  $('#hp-damage').value = String(c.damage);
+  $('#hp-left').textContent = hasMax ? String(left) : '–';
+  document.querySelector('.hp-tile.left').classList.toggle('down', hasMax && left === 0);
+
+  const bar = $('#hp-bar');
+  bar.hidden = !hasMax;
+  if (hasMax) {
+    const pct = Math.round((left / c.health) * 100);
+    $('#hp-fill').style.width = `${pct}%`;
+    $('#hp-fill').className = `hp-fill ${pct <= 25 ? 'low' : pct <= 50 ? 'mid' : 'ok'}`;
+    bar.setAttribute('aria-valuenow', String(pct));
+  }
+
+  $('#hp-note').textContent = !hasMax
+    ? 'Type your Health above to see how much is left.'
+    : left === 0
+      ? `Out of health: ${c.damage} damage against ${c.health} Health.`
+      : c.damage === 0
+        ? 'No damage taken.'
+        : `${c.damage} damage taken, ${left} of ${c.health} Health left.`;
+}
+
+/** Save a change to the selected character's health and/or damage, then redraw the card. */
+function saveHealth(changes) {
+  const c = selectedCharacter();
+  if (!c) return;
+  try {
+    characterStore.update(c.id, { ...c, ...changes });
+    state.characters = characterStore.list();
+  } catch (err) {
+    toast(err.message);
+  }
+  renderHealth();
+}
+
+function initHealth() {
+  const amountEl = $('#hp-amount');
+  const amount = () => Math.max(1, clampHp(amountEl.value));
+  const setAmount = (n) => { amountEl.value = String(Math.max(1, Math.min(MAX_HP, n))); };
+  amountEl.addEventListener('change', () => setAmount(amount()));
+  $('#hp-amt-minus').addEventListener('click', () => setAmount(amount() - 1));
+  $('#hp-amt-plus').addEventListener('click', () => setAmount(amount() + 1));
+
+  $('#hp-hurt').addEventListener('click', () => {
+    const c = selectedCharacter();
+    if (c) saveHealth({ damage: clampHp(c.damage + amount()) });
+  });
+  $('#hp-heal').addEventListener('click', () => {
+    const c = selectedCharacter();
+    if (c) saveHealth({ damage: clampHp(c.damage - amount()) });
+  });
+  $('#hp-clear').addEventListener('click', () => saveHealth({ damage: 0 }));
+
+  // Health and Damage can also be typed in directly.
+  $('#hp-max').addEventListener('change', (e) => saveHealth({ health: clampHp(e.target.value) }));
+  $('#hp-damage').addEventListener('change', (e) => saveHealth({ damage: clampHp(e.target.value) }));
+}
+
+/* ------------------------------------------------------------------ */
 /* Loading & wiring                                                    */
 /* ------------------------------------------------------------------ */
 
@@ -416,6 +489,7 @@ function saveShortcutFlow(shortcut, summary) {
 
 export function renderAll() {
   renderCharacters();
+  renderHealth();
   renderAttributeChips();
   renderShortcuts();
   setBusy(state.busy);
@@ -484,6 +558,8 @@ function init() {
     if (!expression) return toast('Type some dice first, like 1d8+2.');
     saveShortcutFlow({ type: 'damage', expression }, `Damage ${expression}`);
   });
+
+  initHealth();
 
   initSettings({
     getWebhook,

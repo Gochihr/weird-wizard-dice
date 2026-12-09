@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCharacterStore, cleanCharacter, safeStorage, MAX_CHARACTERS } from '../public/characters.js';
+import { createCharacterStore, cleanCharacter, safeStorage, MAX_CHARACTERS, MAX_HEALTH } from '../public/characters.js';
 import { RollError } from '../public/dice.js';
 
 /** Minimal stand-in for localStorage. */
@@ -44,6 +44,47 @@ test('create, validate, update and delete', () => {
 
   assert.equal(store.remove(c.id), true);
   assert.equal(store.remove(c.id), false);
+});
+
+test('health and damage are separate numbers, cleaned and capped', () => {
+  const store = createCharacterStore(fakeStorage());
+  const c = store.create({ name: 'Thorin', health: '12', damage: 3 });
+  assert.equal(c.health, 12);
+  assert.equal(c.damage, 3);
+
+  // Defaults for characters made before this feature (or with junk values).
+  const old = store.create({ name: 'Old' });
+  assert.deepEqual([old.health, old.damage], [0, 0]);
+  const junk = store.create({ name: 'Junk', health: 'lots', damage: -5 });
+  assert.deepEqual([junk.health, junk.damage], [0, 0]);
+  const huge = store.create({ name: 'Huge', health: 100000, damage: 5000 });
+  assert.deepEqual([huge.health, huge.damage], [MAX_HEALTH, MAX_HEALTH]);
+});
+
+test('changing damage leaves health (and everything else) alone, and survives a reload', () => {
+  const storage = fakeStorage();
+  const store = createCharacterStore(storage);
+  const c = store.create({ name: 'Thorin', health: 12, mods: { strength: 2 }, shortcuts: [{ label: 'Axe', type: 'damage', expression: '1d8' }] });
+
+  store.update(c.id, { ...c, damage: 5 });
+  store.update(c.id, { ...store.get(c.id), damage: 7 });
+  const again = createCharacterStore(storage).get(c.id);
+  assert.equal(again.health, 12);
+  assert.equal(again.damage, 7);
+  assert.equal(again.mods.strength, 2);
+  assert.equal(again.shortcuts.length, 1);
+
+  // Editing the character (name/health) keeps the damage taken when the form sends it back.
+  store.update(c.id, { ...store.get(c.id), health: 15, name: 'Thorin II' });
+  assert.deepEqual([store.get(c.id).health, store.get(c.id).damage], [15, 7]);
+});
+
+test('health and damage travel in a backup', () => {
+  const a = createCharacterStore(fakeStorage());
+  a.create({ name: 'Thorin', health: 12, damage: 4 });
+  const b = createCharacterStore(fakeStorage());
+  b.importText(JSON.stringify(a.exportData()));
+  assert.deepEqual([b.list()[0].health, b.list()[0].damage], [12, 4]);
 });
 
 test('characters persist across store instances (a page reload)', () => {

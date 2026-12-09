@@ -247,6 +247,32 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .sc-edit .span-2 { grid-column: span 2; }
 .sc-edit input, .sc-edit select { min-height: 42px; background: var(--card); }
 label.field > span { font-weight: 600; font-size: .92rem; }
+/* ---------- health & damage ---------- */
+.hp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.hp-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px;
+  background: var(--card-2); border: 2px solid var(--line); border-radius: var(--radius); text-align: center;
+}
+.hp-tile > span { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.hp-tile input, .hp-tile output {
+  width: 100%; min-height: 46px; display: block; border: 0; background: transparent; padding: 0;
+  text-align: center; font-size: 2rem; font-weight: 800; line-height: 46px; color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.hp-tile input { border-bottom: 2px dashed var(--line); border-radius: 0; }
+.hp-tile.dmg { border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
+.hp-tile.dmg > span { color: var(--bad); }
+.hp-tile.left { border-color: color-mix(in srgb, var(--good) 50%, var(--line)); }
+.hp-tile.left > span { color: var(--good); }
+.hp-tile.left.down { border-color: var(--bad); }
+.hp-tile.left.down output { color: var(--bad); }
+.hp-bar { height: 14px; margin-top: 12px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line); overflow: hidden; }
+.hp-fill { height: 100%; width: 100%; border-radius: 999px; transition: width .25s ease; background: var(--good); }
+.hp-fill.mid { background: var(--bane); }
+.hp-fill.low { background: var(--bad); }
+@media (prefers-reduced-motion: reduce) { .hp-fill { transition: none; } }
+.btn.hurt { background: var(--bad); color: var(--on-accent); }
+
 label.btn { display: inline-flex; align-items: center; cursor: pointer; }
 .dialog-body h3 { margin-top: 20px; }
 #setup-form + #share-box, #share-link { margin-top: 10px; }

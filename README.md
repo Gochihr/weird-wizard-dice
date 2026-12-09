@@ -61,10 +61,15 @@ contains no secrets (see "Keep your webhook private").
 1. Open the link your GM sent. You should see **Discord connected**.
 2. **Who's rolling?** Tap **+ New character** the first time and fill in your name and attribute modifiers
    (or just type your name and roll as a guest).
-3. **Boons & Banes:** tap **+** for each (max 3 of each). After each roll, the boons, banes, bonus and
+3. **Health & Damage** (appears once a character is selected): **Health** is your maximum and **Damage** is what
+   you've taken, and they're tracked separately. **Left** is worked out for you, with a bar that turns amber and then
+   red. Set the amount, then tap **Take damage** or **Heal**. You can also type straight into the Health or Damage boxes,
+   or use **Clear all damage**. Set your Health when you make your character (or any time via *Edit this character*).
+   This is for your own tracking; it isn't posted to Discord.
+4. **Boons & Banes:** tap **+** for each (max 3 of each). After each roll, the boons, banes, bonus and
    attribute all reset (the attribute goes back to **None**) unless you tick
    *Keep attribute, boons, banes & bonus after rolling*.
-4. **Roll!**
+5. **Roll!**
    - **d20 roll** — optionally pick an attribute, optionally set an **Other bonus**, then **Roll d20**. Discord shows
      the d20, each modifier and the total. The DM decides what it means.
    - **Damage** — type dice like `1d8+2`, or tap `+d6`-style buttons, then **Roll Damage**.
@@ -84,7 +89,7 @@ Double-click **`start.bat`** (needs [Node.js](https://nodejs.org), LTS) or run:
 
 ```bash
 npm start     # http://localhost:3000, a tiny static file server for previewing public/
-npm test      # 45 tests, no dependencies to install
+npm test      # 48 tests, no dependencies to install
 ```
 
 ## Files

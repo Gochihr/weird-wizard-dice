@@ -99,6 +99,7 @@ export function openCharacterEditor(character, handlers = {}) {
   $('#char-title').textContent = isNew ? 'New character' : `Edit ${character.name}`;
   $('#c-name').value = draft.name;
   $('#c-avatar').value = draft.avatarUrl ?? '';
+  $('#c-health').value = draft.health ? String(draft.health) : '';
   $('#c-delete').hidden = isNew;
   showError($('#c-error'), '');
   resetDeleteButton();
@@ -114,6 +115,7 @@ async function saveCharacter(event) {
   const error = $('#c-error');
   draft.name = $('#c-name').value.trim();
   draft.avatarUrl = $('#c-avatar').value.trim();
+  draft.health = $('#c-health').value; // damage is left as it was; it's tracked on the main page
   if (!draft.name) {
     showError(error, 'Give your character a name.');
     $('#c-name').focus();
