@@ -110,6 +110,23 @@
           <button id="save-damage" class="btn small ghost" type="button" title="Save this damage roll as a one-tap button for your character">★ Save</button>
         </div>
       </section>
+
+      <section id="abilities-card" class="card" aria-labelledby="ab-h" hidden>
+        <h2 id="ab-h">Abilities</h2>
+        <div id="ability-list" class="ability-list"></div>
+        <div class="row">
+          <button id="add-ability" class="btn small ghost" type="button">+ Add Ability</button>
+        </div>
+      </section>
+
+      <section id="equipment-card" class="card" aria-labelledby="eq-h" hidden>
+        <h2 id="eq-h">Equipment</h2>
+        <div id="equipment-list" class="eq-list"></div>
+        <div class="row">
+          <button id="add-item" class="btn small ghost" type="button">+ Add Item</button>
+          <button id="sort-items" class="btn small ghost" type="button" title="Sort the list A to Z by name">Sort A–Z</button>
+        </div>
+      </section>
     </div>
 
     <div class="col">
@@ -161,6 +178,26 @@
       <div class="dialog-actions">
         <button type="button" id="c-delete" class="btn danger small" hidden>Delete character</button>
         <button type="button" id="c-cancel" class="btn ghost">Cancel</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="ab-dialog" aria-labelledby="ab-title">
+    <form id="ab-form" class="dialog-body" novalidate>
+      <h2 id="ab-title">New ability</h2>
+      <div class="field">
+        <label for="ab-name">Title</label>
+        <input id="ab-name" maxlength="60" required autocomplete="off" placeholder="Second Wind">
+      </div>
+      <div class="field">
+        <label for="ab-desc">Description</label>
+        <textarea id="ab-desc" rows="7" maxlength="2000" placeholder="What does it do?"></textarea>
+      </div>
+      <p id="ab-error" class="post-note err" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="ab-delete" class="btn danger small" hidden>Delete ability</button>
+        <button type="button" id="ab-cancel" class="btn ghost">Cancel</button>
         <button type="submit" class="btn">Save</button>
       </div>
     </form>

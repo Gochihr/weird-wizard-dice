@@ -7,6 +7,9 @@ export const ATTRIBUTES = ['strength', 'agility', 'intellect', 'will'];
 export const MAX_CHARACTERS = 40;
 export const MAX_SHORTCUTS = 24;
 export const MAX_HEALTH = 999; // also the cap for damage
+export const MAX_ABILITIES = 60;
+export const MAX_ITEMS = 100;
+export const MAX_QTY = 9999;
 const DEFAULT_COLOR = '#8e6bd8';
 
 function intIn(value, lo, hi, fallback = 0) {
@@ -48,6 +51,27 @@ function cleanShortcut(input) {
   return shortcut;
 }
 
+/** An ability is a title plus a free-text description (line breaks kept). Anything unusable is dropped. */
+function cleanAbility(input) {
+  const title = cleanText(input?.title, 60);
+  if (!title) return null;
+  const description = String(input?.description ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+    .trim()
+    .slice(0, 2000);
+  return { id: cleanText(input.id, 40) || makeId(), title, description };
+}
+
+/** An equipment line is a name (may be blank while it's being typed) and a count. */
+function cleanItem(input) {
+  if (!input || typeof input !== 'object') return null;
+  return { id: cleanText(input.id, 40) || makeId(), name: cleanText(input.name, 60), qty: intIn(input.qty, 0, MAX_QTY, 1) };
+}
+
+const cleanList = (list, clean, max) =>
+  (Array.isArray(list) ? list : []).slice(0, max).map(clean).filter(Boolean);
+
 export function cleanCharacter(input, id = makeId()) {
   const name = cleanText(input?.name, 40);
   if (!name) throw new RollError('Give your character a name.');
@@ -60,7 +84,9 @@ export function cleanCharacter(input, id = makeId()) {
   // Health (the maximum) and Damage (taken so far) are tracked separately. 0 health = not set yet.
   const health = intIn(input?.health, 0, MAX_HEALTH);
   const damage = intIn(input?.damage, 0, MAX_HEALTH);
-  return { id, name, color, avatarUrl, mods, health, damage, shortcuts };
+  const abilities = cleanList(input?.abilities, cleanAbility, MAX_ABILITIES);
+  const equipment = cleanList(input?.equipment, cleanItem, MAX_ITEMS);
+  return { id, name, color, avatarUrl, mods, health, damage, abilities, equipment, shortcuts };
 }
 
 const validId = (id) => (typeof id === 'string' && /^[\w-]{1,64}$/.test(id) ? id : undefined);

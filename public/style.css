@@ -212,6 +212,30 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: v
 .damage-head { color: var(--muted); font-weight: 600; }
 .damage-head b { color: var(--text); font-size: 2.4rem; font-weight: 900; margin-left: 6px; }
 
+/* ---------- abilities & equipment ---------- */
+textarea { resize: vertical; min-height: 120px; line-height: 1.4; }
+.ability-list { display: flex; flex-direction: column; gap: 8px; }
+.ability-list .empty, .eq-list .empty { margin-bottom: 2px; }
+.ability { background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; }
+.ability > summary {
+  cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; min-height: 48px; font-weight: 700; overflow-wrap: anywhere;
+}
+.ability > summary::-webkit-details-marker { display: none; }
+.ability > summary::after { content: '▾'; flex: none; color: var(--muted); transition: transform .15s ease; }
+.ability[open] > summary::after { transform: rotate(180deg); }
+.ability > summary:focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 2px; border-radius: 10px; }
+.ability-body { padding: 0 12px 12px; }
+.ability-body p { margin: 0 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .ability > summary::after { transition: none; } }
+
+.eq-list { display: flex; flex-direction: column; gap: 8px; }
+.eq-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+.eq-qty { display: grid; grid-template-columns: 34px 50px 34px; gap: 4px; align-items: center; }
+.eq-qty .step-btn { width: 34px; height: 34px; font-size: 1.2rem; }
+.eq-qty input { min-height: 44px; padding: 4px; text-align: center; font-size: 1.1rem; font-weight: 800; }
+.eq-row .remove-btn { width: 36px; height: 36px; padding: 0; min-height: 0; border-radius: 50%; font-size: .9rem; }
+
 /* ---------- collapsible cards ---------- */
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .card-head h2 { margin: 0; }

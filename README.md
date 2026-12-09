@@ -81,6 +81,14 @@ contains no secrets (see "Keep your webhook private").
    dice (like `1d8+2`): one tap then rolls the d20 and the damage and posts both in a single Discord message
    (the damage is shown separately and isn't added into the d20 total).
 
+8. **Abilities** (under the roll cards, once a character is selected): tap **+ Add Ability**, type a title and a
+   description, and save. Each ability shows just its title; tap it to open and read the description, where an
+   **Edit** button lets you change or delete it.
+9. **Equipment:** tap **+ Add Item** for a new line, type the item's name, and use **− / +** (or type) for how many
+   you have. **✕** removes a line, and **Sort A–Z** puts the list in alphabetical order by name.
+   Abilities and equipment belong to the character, are saved in this browser like everything else, and are included
+   in *Download backup*. They aren't posted to Discord.
+
 ## Rules used
 
 - d20 + modifiers (an attribute and/or a flat bonus). No target numbers and no success/failure shown.
@@ -95,13 +103,13 @@ Double-click **`start.bat`** (needs [Node.js](https://nodejs.org), LTS) or run:
 
 ```bash
 npm start     # http://localhost:3000, a tiny static file server for previewing public/
-npm test      # 52 tests, no dependencies to install
+npm test      # 54 tests, no dependencies to install
 ```
 
 ## Files
 
 - `public/` is the whole website (this is what gets published): `index.html`, `style.css`, and the scripts
   `app.js` (page), `dice.js` (rules), `discord.js` (messages), `webhook.js` (webhook links),
-  `characters.js` (browser storage), `editor.js` and `setup.js` (dialogs).
+  `characters.js` (browser storage), `editor.js`, `abilities.js` and `setup.js` (dialogs).
 - `.github/workflows/pages.yml` runs the tests and publishes `public/` to GitHub Pages.
 - `src/server.js` is the local preview server only; `test/` holds the tests.

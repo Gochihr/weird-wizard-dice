@@ -71,6 +71,59 @@ test('quick d20 rolls can carry boons and banes (capped at 3); other types ignor
   assert.deepEqual([b.list()[0].shortcuts[0].boons, b.list()[0].shortcuts[0].banes], [2, 1]);
 });
 
+test('abilities: title and description are cleaned, line breaks kept, unusable ones dropped', () => {
+  const store = createCharacterStore(fakeStorage());
+  const c = store.create({
+    name: 'Thorin',
+    abilities: [
+      { title: '  Second   Wind ', description: ' Heal 1d6.\r\nOnce a day.  ' },
+      { title: '   ', description: 'no title' },
+      { title: 'No text' },
+      'junk',
+      null,
+      { title: 'x'.repeat(100), description: 'y'.repeat(5000) },
+    ],
+  });
+  assert.equal(c.abilities.length, 3);
+  assert.deepEqual([c.abilities[0].title, c.abilities[0].description], ['Second Wind', 'Heal 1d6.\nOnce a day.']);
+  assert.equal(c.abilities[1].description, '');
+  assert.equal(c.abilities[2].title.length, 60);
+  assert.equal(c.abilities[2].description.length, 2000);
+  assert.ok(c.abilities.every((a) => /^[\w-]{1,40}$/.test(a.id)));
+
+  // Ids stay put across edits; characters saved before this feature have none.
+  const again = store.update(c.id, { ...c, name: 'Thorin II' });
+  assert.deepEqual(again.abilities.map((a) => a.id), c.abilities.map((a) => a.id));
+  assert.deepEqual(store.create({ name: 'Old' }).abilities, []);
+});
+
+test('equipment: names and counts are cleaned and capped; blank lines are allowed', () => {
+  const store = createCharacterStore(fakeStorage());
+  const c = store.create({
+    name: 'Thorin',
+    equipment: [
+      { name: ' Rope ', qty: '3' },
+      { name: '', qty: 1 },
+      { name: 'Torch', qty: 0 },
+      { name: 'Junk', qty: 'lots' },
+      { name: 'Gold', qty: 999999 },
+      { name: 'Neg', qty: -4 },
+      7,
+    ],
+  });
+  assert.deepEqual(c.equipment.map(({ name, qty }) => [name, qty]), [
+    ['Rope', 3], ['', 1], ['Torch', 0], ['Junk', 1], ['Gold', 9999], ['Neg', 0],
+  ]);
+  assert.deepEqual(store.create({ name: 'Old' }).equipment, []);
+
+  // Both lists travel in a backup.
+  const withAbility = store.update(c.id, { ...c, abilities: [{ title: 'Climb', description: 'Up walls.' }] });
+  const b = createCharacterStore(fakeStorage());
+  b.importText(JSON.stringify(store.exportData()));
+  assert.equal(b.get(withAbility.id).equipment.length, 6);
+  assert.equal(b.get(withAbility.id).abilities[0].title, 'Climb');
+});
+
 test('a quick d20 roll can also roll damage together', () => {
   const store = createCharacterStore(fakeStorage());
   const c = store.create({

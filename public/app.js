@@ -1,7 +1,8 @@
 import { $, h, memory, toast } from './util.js';
 import { openCharacterEditor, openShortcutSaver } from './editor.js';
 import { initSettings } from './setup.js';
-import { characterStore } from './characters.js';
+import { characterStore, MAX_ABILITIES, MAX_ITEMS, MAX_QTY } from './characters.js';
+import { openAbilityEditor } from './abilities.js';
 import { performRoll, MAX_BOONS_BANES } from './dice.js';
 import { buildPayload, postToDiscord } from './discord.js';
 import { readHookFromHash } from './webhook.js';
@@ -400,17 +401,158 @@ export function renderHealth() {
 
 }
 
+/** Save changes to fields of the selected character (throws a friendly error if it can't). */
+function saveFields(changes) {
+  const c = selectedCharacter();
+  if (!c) throw new Error('Pick a character first.');
+  if (!characterStore.update(c.id, { ...c, ...changes })) throw new Error('That character no longer exists. Reload the page.');
+  state.characters = characterStore.list();
+}
+
 /** Save a change to the selected character's health and/or damage, then redraw the card. */
 function saveHealth(changes) {
-  const c = selectedCharacter();
-  if (!c) return;
   try {
-    characterStore.update(c.id, { ...c, ...changes });
-    state.characters = characterStore.list();
+    saveFields(changes);
   } catch (err) {
     toast(err.message);
   }
   renderHealth();
+}
+
+/* ------------------------------------------------------------------ */
+/* Abilities (a title with a description you can expand)               */
+/* ------------------------------------------------------------------ */
+
+const openAbilities = new Set(); // which ones are expanded, so they stay open after an edit
+
+export function renderAbilities() {
+  const c = selectedCharacter();
+  $('#abilities-card').hidden = !c;
+  if (!c) return;
+  const editAbility = (a) =>
+    openAbilityEditor(a, {
+      onSave: (data) => {
+        saveFields({ abilities: c.abilities.map((x) => (x.id === a.id ? { ...x, ...data } : x)) });
+        renderAbilities();
+      },
+      onDelete: () => {
+        saveFields({ abilities: c.abilities.filter((x) => x.id !== a.id) });
+        renderAbilities();
+      },
+    });
+  $('#ability-list').replaceChildren(
+    ...(c.abilities.length
+      ? c.abilities.map((a) =>
+          h('details',
+            {
+              class: 'ability', open: openAbilities.has(a.id),
+              ontoggle: (e) => { if (e.target.open) openAbilities.add(a.id); else openAbilities.delete(a.id); },
+            },
+            h('summary', { text: a.title }),
+            h('div', { class: 'ability-body' },
+              h('p', { text: a.description || 'No description yet.' }),
+              h('button', { class: 'btn small ghost', type: 'button', text: 'Edit', onclick: () => editAbility(a) }))))
+      : [h('p', { class: 'empty', text: 'No abilities yet.' })]),
+  );
+}
+
+function addAbility() {
+  const c = selectedCharacter();
+  if (!c) return;
+  if (c.abilities.length >= MAX_ABILITIES) return toast('That\'s the most abilities you can add.');
+  openAbilityEditor(null, {
+    onSave: (data) => {
+      saveFields({ abilities: [...c.abilities, data] });
+      openAbilities.add(characterStore.get(c.id).abilities.at(-1).id); // show the new one open
+      renderAbilities();
+    },
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Equipment (a name and a count per line)                             */
+/* ------------------------------------------------------------------ */
+
+const clampQty = (n) => Math.max(0, Math.min(MAX_QTY, Math.trunc(Number(n)) || 0));
+
+/** Change one line and save, without redrawing (so typing and tapping + / − keep their place). */
+function changeItem(id, patch) {
+  try {
+    const c = selectedCharacter();
+    if (c) saveFields({ equipment: c.equipment.map((i) => (i.id === id ? { ...i, ...patch } : i)) });
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
+function itemRow(item) {
+  const qty = h('input', {
+    type: 'number', min: 0, max: MAX_QTY, step: 1, value: item.qty, inputmode: 'numeric',
+    'aria-label': `Amount of ${item.name || 'this item'}`,
+    onchange: (e) => { e.target.value = clampQty(e.target.value); changeItem(item.id, { qty: Number(e.target.value) }); },
+  });
+  const bump = (by) => { qty.value = clampQty(Number(qty.value) + by); changeItem(item.id, { qty: Number(qty.value) }); };
+  return h('div', { class: 'eq-row' },
+    h('input', {
+      class: 'eq-name', value: item.name, maxlength: 60, placeholder: 'Item name', autocomplete: 'off', 'aria-label': 'Item name',
+      onchange: (e) => changeItem(item.id, { name: e.target.value }),
+    }),
+    h('div', { class: 'eq-qty' },
+      h('button', { class: 'step-btn', type: 'button', text: '−', 'aria-label': 'One fewer', onclick: () => bump(-1) }),
+      qty,
+      h('button', { class: 'step-btn', type: 'button', text: '+', 'aria-label': 'One more', onclick: () => bump(1) })),
+    h('button', {
+      class: 'btn danger remove-btn', type: 'button', text: '✕', 'aria-label': `Remove ${item.name || 'this item'}`,
+      onclick: () => {
+        try {
+          saveFields({ equipment: selectedCharacter().equipment.filter((i) => i.id !== item.id) });
+        } catch (err) {
+          toast(err.message);
+        }
+        renderEquipment();
+      },
+    }));
+}
+
+export function renderEquipment() {
+  const c = selectedCharacter();
+  $('#equipment-card').hidden = !c;
+  if (!c) return;
+  $('#equipment-list').replaceChildren(
+    ...(c.equipment.length ? c.equipment.map(itemRow) : [h('p', { class: 'empty', text: 'No items yet.' })]),
+  );
+  $('#sort-items').disabled = c.equipment.length < 2;
+}
+
+function addItem() {
+  const c = selectedCharacter();
+  if (!c) return;
+  if (c.equipment.length >= MAX_ITEMS) return toast('That\'s the most items you can list.');
+  try {
+    saveFields({ equipment: [...c.equipment, { name: '', qty: 1 }] });
+  } catch (err) {
+    return toast(err.message);
+  }
+  renderEquipment();
+  const names = document.querySelectorAll('#equipment-list .eq-name');
+  names[names.length - 1]?.focus(); // ready to type
+}
+
+/** Sort A to Z by name (ignoring capitals; numbers sort naturally; blank lines go last). */
+function sortItems() {
+  const c = selectedCharacter();
+  if (!c) return;
+  const key = (i) => i.name.trim();
+  const sorted = [...c.equipment].sort((a, b) => {
+    if (!key(a) !== !key(b)) return key(a) ? -1 : 1;
+    return key(a).localeCompare(key(b), undefined, { sensitivity: 'base', numeric: true });
+  });
+  try {
+    saveFields({ equipment: sorted });
+  } catch (err) {
+    toast(err.message);
+  }
+  renderEquipment();
 }
 
 function initHealth() {
@@ -492,6 +634,8 @@ export function renderAll() {
   renderHealth();
   renderAttributeChips();
   renderShortcuts();
+  renderAbilities();
+  renderEquipment();
   setBusy(state.busy);
 }
 
@@ -591,6 +735,9 @@ function init() {
   });
 
   initHealth();
+  $('#add-ability').addEventListener('click', addAbility);
+  $('#add-item').addEventListener('click', addItem);
+  $('#sort-items').addEventListener('click', sortItems);
 
   initSettings({
     getWebhook,
