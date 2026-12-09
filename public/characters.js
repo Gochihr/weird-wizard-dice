@@ -1,0 +1,163 @@
+// Characters live in the browser's own storage (GitHub Pages has no server to keep them).
+// Each player's characters stay on their device; use Settings -> backup to move them around.
+
+import { cleanText, parseExpression, RollError, ROLL_TYPES, makeId } from './dice.js';
+
+export const ATTRIBUTES = ['strength', 'agility', 'intellect', 'will'];
+export const MAX_CHARACTERS = 40;
+export const MAX_SHORTCUTS = 24;
+const DEFAULT_COLOR = '#8e6bd8';
+
+function intIn(value, lo, hi, fallback = 0) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(hi, Math.max(lo, Math.trunc(n)));
+}
+
+function cleanShortcut(input) {
+  const type = String(input?.type ?? '');
+  if (!ROLL_TYPES.includes(type)) throw new RollError('A quick roll has an unknown type.');
+  const label = cleanText(input.label, 40);
+  if (!label) throw new RollError('Every quick roll needs a name.');
+  const shortcut = { id: cleanText(input.id, 40) || makeId(), label, type };
+  if (type === 'd20') {
+    // An attribute (looked up on the character at roll time) and/or a flat bonus.
+    shortcut.attribute = ATTRIBUTES.includes(input.attribute) ? input.attribute : '';
+    shortcut.bonus = intIn(input.bonus, -99, 99);
+  } else {
+    const expression = cleanText(input.expression, 80);
+    parseExpression(expression); // throws a friendly RollError if it's no good
+    shortcut.expression = expression;
+  }
+  return shortcut;
+}
+
+export function cleanCharacter(input, id = makeId()) {
+  const name = cleanText(input?.name, 40);
+  if (!name) throw new RollError('Give your character a name.');
+  const color = /^#[0-9a-f]{6}$/i.test(input?.color ?? '') ? input.color.toLowerCase() : DEFAULT_COLOR;
+  const avatar = String(input?.avatarUrl ?? '').trim();
+  const avatarUrl = /^https:\/\/[^\s]{1,280}$/i.test(avatar) ? avatar : '';
+  const mods = {};
+  for (const a of ATTRIBUTES) mods[a] = intIn(input?.mods?.[a], -20, 20);
+  const shortcuts = Array.isArray(input?.shortcuts) ? input.shortcuts.slice(0, MAX_SHORTCUTS).map(cleanShortcut) : [];
+  return { id, name, color, avatarUrl, mods, shortcuts };
+}
+
+const validId = (id) => (typeof id === 'string' && /^[\w-]{1,64}$/.test(id) ? id : undefined);
+
+/** localStorage if it works, otherwise a throwaway in-memory stand-in (private windows, blocked storage). */
+export function safeStorage() {
+  try {
+    const s = globalThis.localStorage;
+    if (s) {
+      s.setItem('__sotww_probe', '1');
+      s.removeItem('__sotww_probe');
+      return s;
+    }
+  } catch {
+    /* fall through */
+  }
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => void map.set(k, String(v)),
+    removeItem: (k) => void map.delete(k),
+  };
+}
+
+export function createCharacterStore(storage, key = 'sotww.characters') {
+  let characters = [];
+
+  function reload() {
+    try {
+      const data = JSON.parse(storage.getItem(key) ?? '{}');
+      characters = (Array.isArray(data.characters) ? data.characters : []).flatMap((c) => {
+        try {
+          return [cleanCharacter(c, validId(c?.id))];
+        } catch {
+          return []; // skip anything corrupt rather than losing everything
+        }
+      });
+    } catch {
+      characters = [];
+    }
+  }
+
+  function save() {
+    try {
+      storage.setItem(key, JSON.stringify({ characters }));
+    } catch {
+      throw new RollError('This browser wouldn\'t save your characters (storage is full or blocked).');
+    }
+  }
+
+  reload();
+
+  return {
+    reload,
+    list: () => characters,
+    get: (id) => characters.find((c) => c.id === id) ?? null,
+    create(input) {
+      if (characters.length >= MAX_CHARACTERS) throw new RollError('The character list is full.');
+      const c = cleanCharacter(input);
+      characters.push(c);
+      save();
+      return c;
+    },
+    update(id, input) {
+      const i = characters.findIndex((c) => c.id === id);
+      if (i < 0) return null;
+      characters[i] = cleanCharacter(input, id);
+      save();
+      return characters[i];
+    },
+    remove(id) {
+      const i = characters.findIndex((c) => c.id === id);
+      if (i < 0) return false;
+      characters.splice(i, 1);
+      save();
+      return true;
+    },
+    exportData: () => ({ app: 'sotww-dice', version: 1, characters }),
+    /** Merge characters from a backup file's text. Same id = replace, new id = add. */
+    importText(text) {
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new RollError('That file isn\'t a character backup.');
+      }
+      if (!data || data.app !== 'sotww-dice' || !Array.isArray(data.characters)) {
+        throw new RollError('That file isn\'t a character backup from this app.');
+      }
+      let added = 0;
+      let updated = 0;
+      let skipped = 0;
+      for (const raw of data.characters) {
+        let c;
+        try {
+          c = cleanCharacter(raw, validId(raw?.id));
+        } catch {
+          skipped++;
+          continue;
+        }
+        const i = characters.findIndex((x) => x.id === c.id);
+        if (i >= 0) {
+          characters[i] = c;
+          updated++;
+        } else if (characters.length < MAX_CHARACTERS) {
+          characters.push(c);
+          added++;
+        } else {
+          skipped++;
+        }
+      }
+      save();
+      return { added, updated, skipped };
+    },
+  };
+}
+
+/** The one shared store the page uses. */
+export const characterStore = createCharacterStore(safeStorage());

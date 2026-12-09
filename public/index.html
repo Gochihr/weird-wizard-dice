@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://discord.com https://discordapp.com; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Weird Wizard Dice</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="32" height="32">
+      <h1>Weird Wizard Dice</h1>
+    </div>
+    <div class="top-actions">
+      <span id="discord-pill" class="pill" role="status">Checking…</span>
+      <button id="setup-btn" class="btn small ghost" type="button">Settings</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="col">
+      <section class="card" aria-labelledby="who-h">
+        <h2 id="who-h"><span class="step">1</span> Who's rolling?</h2>
+        <div id="chars" class="chips" role="radiogroup" aria-label="Characters"></div>
+        <div id="guest-row" class="field" hidden>
+          <label for="guest-name">Your name</label>
+          <input id="guest-name" maxlength="40" autocomplete="nickname" placeholder="Type your name">
+        </div>
+        <div class="row">
+          <button id="new-char" class="btn small ghost" type="button">+ New character</button>
+          <button id="edit-char" class="btn small ghost" type="button" hidden>Edit this character</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="bb-h">
+        <h2 id="bb-h"><span class="step">2</span> Boons &amp; Banes</h2>
+        <div class="bb-grid">
+          <div class="stepper boon" id="boon-stepper"></div>
+          <div class="stepper bane" id="bane-stepper"></div>
+        </div>
+        <p id="bb-summary" class="hint" aria-live="polite"></p>
+        <label class="check"><input type="checkbox" id="keep-bb"> Keep boons, banes &amp; bonus after rolling</label>
+      </section>
+
+      <section class="card" aria-labelledby="roll-h">
+        <h2 id="roll-h"><span class="step">3</span> Roll!</h2>
+
+        <h3>d20 roll</h3>
+        <div class="field">
+          <span id="attr-label" class="label-like"><b>Attribute</b> <span class="muted">(optional)</span></span>
+          <div id="attr-chips" class="chips" role="radiogroup" aria-labelledby="attr-label"></div>
+          <p id="attr-hint" class="hint" hidden>Make a character to save your attribute modifiers, or just use the bonus below.</p>
+        </div>
+        <div class="field">
+          <label for="bonus">Other bonus <span class="muted">(+ or −)</span></label>
+          <div class="num-stepper">
+            <button id="bonus-minus" class="step-btn" type="button" aria-label="Lower bonus">−</button>
+            <input id="bonus" type="number" min="-99" max="99" step="1" value="0">
+            <button id="bonus-plus" class="step-btn" type="button" aria-label="Raise bonus">+</button>
+          </div>
+        </div>
+        <p id="roll-preview" class="hint" aria-live="polite"></p>
+        <div class="row">
+          <button id="roll-d20" class="btn big roll-btn" type="button">Roll d20</button>
+          <button id="save-d20" class="btn small ghost" type="button" title="Save this attribute and bonus as a one-tap button for your character">★ Save</button>
+        </div>
+
+        <h3>Damage &amp; other dice</h3>
+        <div class="field">
+          <label for="expr">Dice <span class="muted">(like 1d8+2)</span></label>
+          <input id="expr" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="1d6">
+        </div>
+        <div id="dice-chips" class="chips tight" aria-label="Add a die"></div>
+        <div class="row">
+          <button id="roll-damage" class="btn big roll-btn" type="button">Roll Damage</button>
+          <button id="roll-custom" class="btn big ghost roll-btn" type="button">Just roll dice</button>
+          <button id="save-damage" class="btn small ghost" type="button" title="Save this damage roll as a one-tap button for your character">★ Save</button>
+        </div>
+      </section>
+
+      <section id="shortcuts-card" class="card" aria-labelledby="sc-h" hidden>
+        <h2 id="sc-h">★ My quick rolls</h2>
+        <div id="shortcuts" class="shortcut-grid"></div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card result-card" aria-labelledby="res-h">
+        <h2 id="res-h">Latest roll</h2>
+        <div id="result" role="status" aria-live="polite">
+          <p class="empty">Your roll will show up here — and in Discord.</p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="hist-h">
+        <h2 id="hist-h">Your recent rolls</h2>
+        <ol id="history" class="history"><li class="empty">You haven't rolled yet.</li></ol>
+        <p class="hint">Everyone's rolls appear in your Discord channel.</p>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="char-dialog" aria-labelledby="char-title">
+    <form id="char-form" class="dialog-body" novalidate>
+      <h2 id="char-title">New character</h2>
+      <div class="field">
+        <label for="c-name">Name</label>
+        <input id="c-name" maxlength="40" required autocomplete="off" placeholder="Thorin">
+      </div>
+      <div class="field">
+        <span class="label-like" id="c-color-label"><b>Colour</b></span>
+        <div id="c-swatches" class="swatches" role="radiogroup" aria-labelledby="c-color-label"></div>
+      </div>
+      <h3>Attribute modifiers</h3>
+      <p class="hint">Type the modifier for each attribute, like +1 or −1. These get added when you pick an attribute for a roll.</p>
+      <div id="c-mods" class="mods-grid"></div>
+      <h3>Quick rolls</h3>
+      <p class="hint">One-tap buttons for things you roll a lot, like an attribute roll with a bonus, or your weapon damage.</p>
+      <div id="c-shortcuts"></div>
+      <div class="row"><button type="button" id="c-add-sc" class="btn small ghost">+ Add a quick roll</button></div>
+      <details class="field">
+        <summary>Picture for Discord (optional)</summary>
+        <div class="field">
+          <label for="c-avatar">Picture web address</label>
+          <input id="c-avatar" type="url" maxlength="300" placeholder="https://…">
+        </div>
+      </details>
+      <p id="c-error" class="post-note err" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="c-delete" class="btn danger small" hidden>Delete character</button>
+        <button type="button" id="c-cancel" class="btn ghost">Cancel</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="sc-dialog" aria-labelledby="sc-title">
+    <form id="sc-form" class="dialog-body" novalidate>
+      <h2 id="sc-title">Save as a quick roll</h2>
+      <p id="sc-summary" class="hint"></p>
+      <div class="field">
+        <label for="sc-label">Give it a name</label>
+        <input id="sc-label" maxlength="40" required autocomplete="off" placeholder="Longsword">
+      </div>
+      <p id="sc-error" class="post-note err" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="sc-cancel" class="btn ghost">Cancel</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="setup-dialog" aria-labelledby="setup-title">
+    <div class="dialog-body">
+      <h2 id="setup-title">Settings</h2>
+
+      <form id="setup-form" novalidate>
+        <h3>Connect to Discord</h3>
+        <p class="hint">If your GM sent you a link, just open it and you're connected. Otherwise (GM only):</p>
+        <ol class="steps">
+          <li>In Discord, open the channel where rolls should appear (for example <b>#dice-rolls</b>).</li>
+          <li>Click the gear next to the channel name, then <b>Integrations</b> → <b>Webhooks</b> → <b>New Webhook</b>.</li>
+          <li>Click <b>Copy Webhook URL</b>, then paste it below.</li>
+        </ol>
+        <div class="field">
+          <label for="webhook-url">Webhook URL</label>
+          <input id="webhook-url" type="password" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…">
+        </div>
+        <p id="setup-state" class="hint"></p>
+        <div class="dialog-actions">
+          <button type="button" id="setup-disconnect" class="btn danger small" hidden>Disconnect</button>
+          <button type="submit" class="btn">Save &amp; send a test</button>
+        </div>
+      </form>
+
+      <div id="share-box" hidden>
+        <h3>Share with your players</h3>
+        <p class="hint">This makes a link that connects a player's browser to your channel in one tap.
+          Anyone with the link can post in that channel, so send it privately, not in a public channel.
+          If it ever leaks, delete the webhook in Discord and make a new one.</p>
+        <div class="row"><button type="button" id="copy-link" class="btn small ghost">Copy link for players</button></div>
+        <input id="share-link" class="field" readonly hidden aria-label="Link for players">
+      </div>
+
+      <p id="setup-error" class="post-note err" role="alert" hidden></p>
+      <p id="setup-ok" class="post-note ok" role="status" hidden></p>
+
+      <h3>Back up your characters</h3>
+      <p class="hint">Characters are saved in this browser only. Download a backup to keep them safe or move them to another device.</p>
+      <div class="row">
+        <button type="button" id="backup-export" class="btn small ghost">Download backup</button>
+        <label class="btn small ghost">Restore from backup
+          <input type="file" id="backup-import" accept="application/json,.json" hidden>
+        </label>
+      </div>
+      <p id="backup-msg" class="hint" role="status" hidden></p>
+
+      <div class="dialog-actions">
+        <button type="button" id="setup-close" class="btn ghost">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="alert" hidden></div>
+  <script src="app.js" type="module"></script>
+</body>
+</html>

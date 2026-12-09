@@ -1,0 +1,8 @@
+node_modules/
+*.tmp
+.claude/
+
+# Leftovers from the earlier local-server version. config.json holds a Discord webhook URL
+# (a secret that lets anyone post in your channel) - it must never be committed or uploaded.
+config.json
+data/

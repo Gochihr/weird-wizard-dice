@@ -1,0 +1,14 @@
+{
+  "name": "sotww-dice",
+  "version": "1.0.0",
+  "description": "A tap-friendly dice roller for Shadow of the Weird Wizard that posts results to Discord via a webhook.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test \"test/*.test.js\""
+  }
+}
