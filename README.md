@@ -63,14 +63,14 @@ contains no secrets (see "Keep your webhook private").
    (or tap **Someone else**, which asks for your name, and roll as a guest).
    Every card has a **▾** button in its top-right corner that folds it up to save scrolling. The page remembers which
    cards you folded.
-3. **Health & Damage** (appears once a character is selected): a row of **Defense**, **Speed** and **Size** boxes sits
+3. **Stats** (appears once a character is selected): a row of **Defense**, **Speed** and **Size** boxes sits
    on top, so type those in once (short text, so a Size like `1/2` works). Below them, **Health** is your maximum and **Damage** is what
    you've taken, and they're tracked separately. **Left** is worked out for you, with a bar that turns amber and then
    red. Set the amount with − / +, then tap **Take damage** or **Heal**. You can also type straight into the Health or
    Damage boxes.
    Set your Health when you make your character (or any time via *Edit this character*).
    This is for your own tracking; it isn't posted to Discord.
-4. **My quick rolls** sit right under Health & Damage: one tap rolls a saved setup.
+4. **My quick rolls** sit right under Stats: one tap rolls a saved setup.
 5. **d20 roll** — optionally pick an attribute (tap it again to un-pick it), set an **Other bonus**, and tap **+** for any **Boons** or **Banes**
    (max 3 of each), then **Roll d20**. Discord shows the d20, each modifier, any boon/bane die and the total. The DM
    decides what it means. After each d20 roll the attribute goes back to **None** and the bonus, boons and banes reset.
