@@ -1,7 +1,7 @@
 // Characters live in the browser's own storage (GitHub Pages has no server to keep them).
 // Each player's characters stay on their device; use Settings -> backup to move them around.
 
-import { cleanText, parseExpression, RollError, ROLL_TYPES, makeId } from './dice.js';
+import { cleanText, parseExpression, RollError, ROLL_TYPES, makeId, MAX_BOONS_BANES } from './dice.js';
 
 export const ATTRIBUTES = ['strength', 'agility', 'intellect', 'will'];
 export const MAX_CHARACTERS = 40;
@@ -25,6 +25,9 @@ function cleanShortcut(input) {
     // An attribute (looked up on the character at roll time) and/or a flat bonus.
     shortcut.attribute = ATTRIBUTES.includes(input.attribute) ? input.attribute : '';
     shortcut.bonus = intIn(input.bonus, -99, 99);
+    // Boons and banes saved with the roll (they cancel out when it's rolled).
+    shortcut.boons = intIn(input.boons, 0, MAX_BOONS_BANES);
+    shortcut.banes = intIn(input.banes, 0, MAX_BOONS_BANES);
   } else {
     const expression = cleanText(input.expression, 80);
     parseExpression(expression); // throws a friendly RollError if it's no good

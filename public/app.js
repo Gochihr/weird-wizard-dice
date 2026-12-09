@@ -26,7 +26,6 @@ export const state = {
   guestName: memory.get('guest', ''),
   boons: 0,
   banes: 0,
-  keepBB: memory.get('keepBB', false),
   attr: memory.get('attr', ''), // '' = no attribute, else strength / agility / intellect / will
   busy: false,
 };
@@ -95,17 +94,18 @@ function buildStepper(container, kind) {
 export function renderBoonsBanes() {
   $('#boon-stepper').update();
   $('#bane-stepper').update();
-  const { boons, banes } = state;
+  updatePreview();
+}
+
+/** "2 boons" / "1 bane" for whatever is left after boons and banes cancel ('' if nothing is left). */
+function netBoonBane(boons = 0, banes = 0) {
   const net = boons - banes;
-  let text = 'No boons or banes — just the d20.';
-  if (boons && banes) {
-    text = `${boons} boon${boons > 1 ? 's' : ''} and ${banes} bane${banes > 1 ? 's' : ''} cancel` +
-      (net === 0 ? ' out — just the d20.' : ` — ${Math.abs(net)} ${net > 0 ? 'boon' : 'bane'} left.`);
-  } else if (net !== 0) {
-    text = `${Math.abs(net)} ${net > 0 ? 'boon' : 'bane'}${Math.abs(net) > 1 ? 's' : ''}: roll ${Math.abs(net)}d6, ` +
-      `${net > 0 ? 'add' : 'subtract'} the highest.`;
-  }
-  $('#bb-summary').textContent = text;
+  return net === 0 ? '' : `${Math.abs(net)} ${net > 0 ? 'boon' : 'bane'}${Math.abs(net) > 1 ? 's' : ''}`;
+}
+
+/** The d20 setup as short text, e.g. "d20 + Strength +2 + Bonus +1 + 1 boon". */
+function d20Summary(mods, boons, banes) {
+  return ['d20', ...mods.map((m) => `${m.label} ${signed(m.value)}`), netBoonBane(boons, banes)].filter(Boolean).join(' + ');
 }
 
 /* The flat bonus box (a number input with − / + buttons). */
@@ -134,8 +134,7 @@ function currentModifiers() {
 const attributeLabel = (key) => ATTRIBUTES.find(([k]) => k === key)?.[1] ?? '';
 
 function updatePreview() {
-  const parts = currentModifiers().map((m) => `${m.label} ${signed(m.value)}`);
-  $('#roll-preview').textContent = `This will roll: d20${parts.map((p) => ` + ${p}`).join('')}`;
+  $('#roll-preview').textContent = `This will roll: ${d20Summary(currentModifiers(), state.boons, state.banes)}`;
 }
 
 function renderDiceChips() {
@@ -196,9 +195,7 @@ export function renderShortcuts() {
   $('#shortcuts-card').hidden = list.length === 0;
   $('#shortcuts').replaceChildren(
     ...list.map((s) => {
-      const detail = s.type === 'd20'
-        ? ['d20', ...shortcutModifiers(s).map((m) => `${m.label} ${signed(m.value)}`)].join(' + ')
-        : s.expression;
+      const detail = s.type === 'd20' ? d20Summary(shortcutModifiers(s), s.boons, s.banes) : s.expression;
       return h(
         'button',
         { class: 'shortcut-btn roll-btn', type: 'button', disabled: state.busy, onclick: () => rollShortcut(s) },
@@ -211,7 +208,15 @@ export function renderShortcuts() {
 
 function rollShortcut(s) {
   const base = { type: s.type, label: s.label };
-  if (s.type === 'd20') return roll({ ...base, modifiers: shortcutModifiers(s) });
+  if (s.type === 'd20') {
+    // The quick roll's own boons/banes, plus any you've tapped in on the page for this roll.
+    return roll({
+      ...base,
+      modifiers: shortcutModifiers(s),
+      boons: Math.min(MAX_BOONS_BANES, (s.boons ?? 0) + state.boons),
+      banes: Math.min(MAX_BOONS_BANES, (s.banes ?? 0) + state.banes),
+    });
+  }
   return roll({ ...base, expression: s.expression });
 }
 
@@ -234,10 +239,8 @@ export async function roll(request) {
   try {
     const character = selectedCharacter();
     // The dice are rolled right here in the browser, then sent to Discord.
-    const result = performRoll(
-      { ...request, boons: state.boons, banes: state.banes },
-      { name: rollerName() },
-    );
+    // (Boons and banes belong to d20 rolls; damage and other dice are rolled plain.)
+    const result = performRoll(request, { name: rollerName() });
     result.characterId = character?.id ?? null;
     result.color = character?.color ?? null;
 
@@ -252,14 +255,15 @@ export async function roll(request) {
     addHistory(result);
     showResult(result);
     if (result.posted === 'failed') toast(`Rolled, but couldn't post to Discord: ${result.postError}`);
-    if (!state.keepBB) {
+    if (request.type === 'd20') {
+      // Start the next d20 roll fresh: no boons, banes, attribute or bonus.
       state.boons = 0;
       state.banes = 0;
-      renderBoonsBanes();
       state.attr = '';
       memory.set('attr', '');
-      renderAttributeChips();
       setBonus(0);
+      renderBoonsBanes();
+      renderAttributeChips();
     }
   } catch (err) {
     toast(err.message);
@@ -389,13 +393,6 @@ export function renderHealth() {
     bar.setAttribute('aria-valuenow', String(pct));
   }
 
-  $('#hp-note').textContent = !hasMax
-    ? 'Type your Health above to see how much is left.'
-    : left === 0
-      ? `Out of health: ${c.damage} damage against ${c.health} Health.`
-      : c.damage === 0
-        ? 'No damage taken.'
-        : `${c.damage} damage taken, ${left} of ${c.health} Health left.`;
 }
 
 /** Save a change to the selected character's health and/or damage, then redraw the card. */
@@ -427,8 +424,6 @@ function initHealth() {
     const c = selectedCharacter();
     if (c) saveHealth({ damage: clampHp(c.damage - amount()) });
   });
-  $('#hp-clear').addEventListener('click', () => saveHealth({ damage: 0 }));
-
   // Health and Damage can also be typed in directly.
   $('#hp-max').addEventListener('change', (e) => saveHealth({ health: clampHp(e.target.value) }));
   $('#hp-damage').addEventListener('change', (e) => saveHealth({ damage: clampHp(e.target.value) }));
@@ -513,13 +508,6 @@ function init() {
     memory.set('guest', guest.value);
   });
 
-  const keep = $('#keep-bb');
-  keep.checked = state.keepBB;
-  keep.addEventListener('change', () => {
-    state.keepBB = keep.checked;
-    memory.set('keepBB', keep.checked);
-  });
-
   const expr = $('#expr');
   expr.value = memory.get('expr', '');
   expr.addEventListener('input', () => memory.set('expr', expr.value));
@@ -528,7 +516,13 @@ function init() {
   });
 
   $('#roll-d20').addEventListener('click', () =>
-    roll({ type: 'd20', label: state.attr && selectedCharacter() ? attributeLabel(state.attr) : '', modifiers: currentModifiers() }));
+    roll({
+      type: 'd20',
+      label: state.attr && selectedCharacter() ? attributeLabel(state.attr) : '',
+      modifiers: currentModifiers(),
+      boons: state.boons,
+      banes: state.banes,
+    }));
   $('#roll-damage').addEventListener('click', () => roll({ type: 'damage', expression: expr.value }));
   $('#roll-custom').addEventListener('click', () => roll({ type: 'custom', expression: expr.value }));
 
@@ -547,10 +541,11 @@ function init() {
 
   $('#save-d20').addEventListener('click', () => {
     const mods = currentModifiers();
-    if (!mods.length) return toast('Pick an attribute or add a bonus first, then save it.');
+    const { boons, banes } = state;
+    if (!mods.length && !netBoonBane(boons, banes)) return toast('Pick an attribute, add a bonus or add a boon or bane first, then save it.');
     saveShortcutFlow(
-      { type: 'd20', attribute: selectedCharacter() ? state.attr : '', bonus: getBonus() },
-      ['d20', ...mods.map((m) => `${m.label} ${signed(m.value)}`)].join(' + '),
+      { type: 'd20', attribute: selectedCharacter() ? state.attr : '', bonus: getBonus(), boons, banes },
+      d20Summary(mods, boons, banes),
     );
   });
   $('#save-damage').addEventListener('click', () => {

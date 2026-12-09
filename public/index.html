@@ -25,7 +25,7 @@
   <main class="layout">
     <div class="col">
       <section class="card" aria-labelledby="who-h">
-        <h2 id="who-h"><span class="step">1</span> Who's rolling?</h2>
+        <h2 id="who-h">Who's rolling?</h2>
         <div id="chars" class="chips" role="radiogroup" aria-label="Characters"></div>
         <div id="guest-row" class="field" hidden>
           <label for="guest-name">Your name</label>
@@ -56,7 +56,6 @@
         <div id="hp-bar" class="hp-bar" role="progressbar" aria-label="Health left" aria-valuemin="0" aria-valuemax="100" hidden>
           <div id="hp-fill" class="hp-fill"></div>
         </div>
-        <p id="hp-note" class="hint" aria-live="polite"></p>
         <div class="field">
           <label for="hp-amount">Amount</label>
           <div class="num-stepper">
@@ -69,25 +68,10 @@
           <button id="hp-hurt" class="btn big hurt" type="button">Take damage</button>
           <button id="hp-heal" class="btn big ghost" type="button">Heal</button>
         </div>
-        <div class="row">
-          <button id="hp-clear" class="btn small ghost" type="button">Clear all damage</button>
-        </div>
-      </section>
-
-      <section class="card" aria-labelledby="bb-h">
-        <h2 id="bb-h"><span class="step">2</span> Boons &amp; Banes</h2>
-        <div class="bb-grid">
-          <div class="stepper boon" id="boon-stepper"></div>
-          <div class="stepper bane" id="bane-stepper"></div>
-        </div>
-        <p id="bb-summary" class="hint" aria-live="polite"></p>
-        <label class="check"><input type="checkbox" id="keep-bb"> Keep attribute, boons, banes &amp; bonus after rolling</label>
       </section>
 
       <section class="card" aria-labelledby="roll-h">
-        <h2 id="roll-h"><span class="step">3</span> Roll!</h2>
-
-        <h3>d20 roll</h3>
+        <h2 id="roll-h">d20 roll</h2>
         <div class="field">
           <span id="attr-label" class="label-like"><b>Attribute</b> <span class="muted">(optional)</span></span>
           <div id="attr-chips" class="chips" role="radiogroup" aria-labelledby="attr-label"></div>
@@ -101,13 +85,19 @@
             <button id="bonus-plus" class="step-btn" type="button" aria-label="Raise bonus">+</button>
           </div>
         </div>
+        <div class="bb-grid">
+          <div class="stepper boon" id="boon-stepper"></div>
+          <div class="stepper bane" id="bane-stepper"></div>
+        </div>
         <p id="roll-preview" class="hint" aria-live="polite"></p>
         <div class="row">
           <button id="roll-d20" class="btn big roll-btn" type="button">Roll d20</button>
-          <button id="save-d20" class="btn small ghost" type="button" title="Save this attribute and bonus as a one-tap button for your character">★ Save</button>
+          <button id="save-d20" class="btn small ghost" type="button" title="Save this attribute, bonus, boons and banes as a one-tap button for your character">★ Save</button>
         </div>
+      </section>
 
-        <h3>Damage &amp; other dice</h3>
+      <section class="card" aria-labelledby="dmg-h">
+        <h2 id="dmg-h">Damage &amp; other dice</h2>
         <div class="field">
           <label for="expr">Dice <span class="muted">(like 1d8+2)</span></label>
           <input id="expr" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="1d6">
@@ -115,7 +105,7 @@
         <div id="dice-chips" class="chips tight" aria-label="Add a die"></div>
         <div class="row">
           <button id="roll-damage" class="btn big roll-btn" type="button">Roll Damage</button>
-          <button id="roll-custom" class="btn big ghost roll-btn" type="button">Just roll dice</button>
+          <button id="roll-custom" class="btn big ghost roll-btn" type="button">Roll dice</button>
           <button id="save-damage" class="btn small ghost" type="button" title="Save this damage roll as a one-tap button for your character">★ Save</button>
         </div>
       </section>

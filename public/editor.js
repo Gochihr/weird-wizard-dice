@@ -2,6 +2,7 @@
 
 import { $, h } from './util.js';
 import { characterStore as characters } from './characters.js';
+import { MAX_BOONS_BANES } from './dice.js';
 
 const COLORS = ['#8e6bd8', '#e5484d', '#f5a524', '#3ddc84', '#3ea6ff', '#ec6cb9', '#9ca3af', '#14b8a6'];
 const ATTRIBUTES = [
@@ -58,23 +59,29 @@ function renderMods() {
 function shortcutRow(s, index) {
   const field = (label, input, extra = '') => h('label', { class: `field ${extra}`.trim() }, h('span', { text: label }), input);
   const isRoll = s.type === 'd20';
+  const count = (key, label) =>
+    field(label, h('select', { onchange: (e) => { s[key] = Number(e.target.value); } },
+      ...Array.from({ length: MAX_BOONS_BANES + 1 }, (_, n) =>
+        h('option', { value: String(n), text: String(n), selected: n === (s[key] ?? 0) }))));
   const row = h('div', { class: 'sc-edit' },
-    field('Name', h('input', { value: s.label ?? '', maxlength: 40, placeholder: 'Longsword', oninput: (e) => { s.label = e.target.value; } })),
+    field('Name', h('input', { value: s.label ?? '', maxlength: 40, placeholder: 'Longsword', oninput: (e) => { s.label = e.target.value; } }), 'name'),
     field('Type', h('select', {
       onchange: (e) => {
         s.type = e.target.value;
-        if (s.type === 'd20') { s.attribute ??= ''; s.bonus ??= 0; } else { s.expression ??= ''; }
+        if (s.type === 'd20') { s.attribute ??= ''; s.bonus ??= 0; s.boons ??= 0; s.banes ??= 0; } else { s.expression ??= ''; }
         renderShortcutRows();
       },
-    }, ...SHORTCUT_TYPES.map(([value, text]) => h('option', { value, text, selected: value === s.type })))),
+    }, ...SHORTCUT_TYPES.map(([value, text]) => h('option', { value, text, selected: value === s.type }))), 'type'),
+    h('button', { class: 'btn small danger', type: 'button', 'aria-label': `Remove quick roll ${s.label || index + 1}`, text: '✕', onclick: () => { draft.shortcuts.splice(index, 1); renderShortcutRows(); } }),
     ...(isRoll
       ? [
           field('Attribute', h('select', { onchange: (e) => { s.attribute = e.target.value; } },
             ...[['', 'None'], ...ATTRIBUTES].map(([value, text]) => h('option', { value, text, selected: value === (s.attribute ?? '') })))),
           field('Bonus', h('input', { type: 'number', min: -99, max: 99, value: s.bonus ?? 0, oninput: (e) => { s.bonus = e.target.value; } })),
+          count('boons', 'Boons'),
+          count('banes', 'Banes'),
         ]
-      : [field('Dice', h('input', { value: s.expression ?? '', maxlength: 80, placeholder: '1d8+2', autocapitalize: 'off', spellcheck: false, oninput: (e) => { s.expression = e.target.value; } }), 'span-2')]),
-    h('button', { class: 'btn small danger', type: 'button', 'aria-label': `Remove quick roll ${s.label || index + 1}`, text: '✕', onclick: () => { draft.shortcuts.splice(index, 1); renderShortcutRows(); } }),
+      : [field('Dice', h('input', { value: s.expression ?? '', maxlength: 80, placeholder: '1d8+2', autocapitalize: 'off', spellcheck: false, oninput: (e) => { s.expression = e.target.value; } }), 'dice')]),
   );
   return row;
 }
@@ -195,7 +202,7 @@ $('#c-cancel').addEventListener('click', () => $('#char-dialog').close());
 $('#c-delete').addEventListener('click', deleteCharacter);
 $('#c-add-sc').addEventListener('click', () => {
   if (draft.shortcuts.length >= 24) return showError($('#c-error'), 'That\'s the most quick rolls you can save.');
-  draft.shortcuts.push({ label: '', type: 'd20', attribute: '', bonus: 0 });
+  draft.shortcuts.push({ label: '', type: 'd20', attribute: '', bonus: 0, boons: 0, banes: 0 });
   renderShortcutRows();
   $('#c-shortcuts').lastElementChild?.querySelector('input')?.focus();
 });

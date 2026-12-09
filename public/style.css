@@ -92,10 +92,6 @@ h3:first-of-type { margin-top: 4px; }
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 18px;
 }
-.step {
-  display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
-  background: var(--accent); color: var(--on-accent); font-size: .9rem; font-weight: 700;
-}
 
 /* ---------- controls ---------- */
 .btn {
@@ -114,7 +110,7 @@ h3:first-of-type { margin-top: 4px; }
 .btn.ghost:hover { background: var(--card-2); filter: none; }
 .btn.danger { background: transparent; color: var(--bad); border-color: var(--bad); }
 .btn.small { min-height: 40px; padding: 0 14px; font-size: .92rem; }
-.btn.big { min-height: 60px; font-size: 1.1rem; flex: 1; }
+.btn.big { min-height: 60px; font-size: 1.1rem; flex: 1 1 100px; padding: 0 12px; }
 .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
 
 .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
@@ -127,7 +123,6 @@ input, select, textarea {
   border: 1px solid var(--line); border-radius: 10px; min-height: 46px; padding: 8px 12px; width: 100%;
 }
 input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: var(--accent); }
-.check { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--muted); cursor: pointer; }
 .inline-fields { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .inline-fields .field { margin-top: 0; }
 
@@ -143,18 +138,18 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: v
 .chip.die-chip { min-width: 62px; justify-content: center; padding: 0 12px; }
 
 /* boon / bane steppers */
-.bb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 460px) { .bb-grid { grid-template-columns: minmax(0, 1fr); } }
+.bb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
 .stepper {
-  border: 2px solid var(--line); border-radius: var(--radius); padding: 10px;
-  display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; text-align: center; gap: 4px;
+  border: 2px solid var(--line); border-radius: var(--radius); padding: 6px;
+  display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; text-align: center; gap: 2px;
 }
+.stepper .step-btn { width: 40px; height: 40px; font-size: 1.4rem; }
 .stepper.boon { border-color: color-mix(in srgb, var(--boon) 55%, var(--line)); }
 .stepper.bane { border-color: color-mix(in srgb, var(--bane) 55%, var(--line)); }
 .stepper .label { font-weight: 700; font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; }
 .stepper.boon .label { color: var(--boon); }
 .stepper.bane .label { color: var(--bane); }
-.stepper .value { font-size: 2rem; font-weight: 800; line-height: 1; }
+.stepper .value { font-size: 1.6rem; font-weight: 800; line-height: 1; }
 .stepper .mid { display: flex; flex-direction: column; gap: 2px; }
 .step-btn {
   appearance: none; cursor: pointer; width: 52px; height: 52px; border-radius: 50%;
@@ -241,10 +236,15 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
 .swatch { width: 38px; height: 38px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; padding: 0; }
 .swatch[aria-checked=true] { border-color: var(--text); }
-.sc-edit { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr auto; gap: 8px; align-items: end; margin-top: 10px; padding: 10px; background: var(--card-2); border-radius: 10px; }
-@media (max-width: 560px) { .sc-edit { grid-template-columns: 1fr 1fr; } }
+.sc-edit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 8px; align-items: end; margin-top: 10px; padding: 10px; background: var(--card-2); border-radius: 10px; }
+.sc-edit .name, .sc-edit .type { grid-column: span 2; }
+.sc-edit .dice { grid-column: 1 / span 4; }
+@media (max-width: 560px) {
+  .sc-edit { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sc-edit .name, .sc-edit .dice { grid-column: 1 / -1; }
+  .sc-edit .type { grid-column: auto; }
+}
 .sc-edit .field { margin-top: 0; min-width: 0; }
-.sc-edit .span-2 { grid-column: span 2; }
 .sc-edit input, .sc-edit select { min-height: 42px; background: var(--card); }
 label.field > span { font-weight: 600; font-size: .92rem; }
 /* ---------- health & damage ---------- */
