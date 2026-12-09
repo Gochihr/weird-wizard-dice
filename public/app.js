@@ -311,17 +311,22 @@ function postNote(r) {
   return h('p', { class: 'post-note', text: 'Discord isn\'t connected yet, so only this page shows the roll. Open Settings to connect.' });
 }
 
-/** Name for a roll's type, e.g. "d20", "Damage", or "d20 + Damage" when both were rolled together. */
-const typeName = (r) => (r.damage || r.damageTotal !== undefined ? 'd20 + Damage' : TYPE_NAMES[r.type]);
+/** Same wording as Discord: "d20 · Sword", or "Sword · d20 + Damage" when both were rolled together. */
+function rollTitle(r) {
+  return r.damage || r.damageTotal !== undefined
+    ? [r.label, 'd20 + Damage'].filter(Boolean).join(' · ')
+    : [TYPE_NAMES[r.type], r.label].filter(Boolean).join(' · ');
+}
 
 function showResult(r) {
-  const title = [typeName(r), r.label].filter(Boolean).join(' · ');
+  const title = rollTitle(r);
   const cancel = r.boons && r.banes
     ? `${r.boons} boon${r.boons > 1 ? 's' : ''} and ${r.banes} bane${r.banes > 1 ? 's' : ''} ${r.boons === r.banes ? 'cancelled out' : 'partly cancelled'}.`
     : '';
   $('#result').replaceChildren(
     h('div', { class: 'result' },
       h('div', { class: 'result-head' }, h('b', { text: r.name }), ` — ${title}`),
+      r.damage && h('div', { class: 'to-hit', text: 'To Hit' }),
       h('div', { class: 'total pop', text: String(r.total) }),
       renderBreakdown(r),
       cancel && h('div', { class: 'cancel-note', text: cancel }),
@@ -354,7 +359,7 @@ export function renderHistory() {
   }
   list.replaceChildren(
     ...state.history.map((r) => {
-      const what = [typeName(r), r.label].filter(Boolean).join(' · ');
+      const what = rollTitle(r);
       const li = h('li', {},
         h('span', { class: 'who', text: r.name }),
         h('span', { class: 'num', text: r.damageTotal === undefined ? String(r.total) : `${r.total} / ${r.damageTotal}` }),

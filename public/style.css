@@ -206,6 +206,8 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: v
 .dice-group.bane .die.kept { border-color: var(--bane); color: var(--bane); }
 
 .cancel-note { color: var(--muted); font-size: .9rem; }
+.to-hit { color: var(--muted); font-weight: 600; margin-top: 8px; }
+.to-hit + .total { margin-top: 0; }
 .damage-part { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .damage-head { color: var(--muted); font-weight: 600; }
 .damage-head b { color: var(--text); font-size: 2.4rem; font-weight: 900; margin-left: 6px; }
