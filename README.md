@@ -73,7 +73,7 @@ contains no secrets (see "Keep your webhook private").
 5. **d20 roll** — optionally pick an attribute (tap it again to un-pick it), set an **Other bonus**, and tap **+** for any **Boons** or **Banes**
    (max 3 of each), then **Roll d20**. Discord shows the d20, each modifier, any boon/bane die and the total. The DM
    decides what it means. After each d20 roll the attribute goes back to **None** and the bonus, boons and banes reset.
-6. **Damage & other dice** — type dice like `1d8+2`, or tap `+d6`-style buttons, then **Roll Damage**. (Boons and banes
+6. **Damage & other dice** — type dice like `1d8+2`, then **Roll Damage**. (Boons and banes
    only apply to d20 rolls.)
 7. **★ Save** stores a d20 setup (attribute, bonus, boons and banes) or a damage roll as a one-tap button under
    **My quick rolls**. Tapping a saved d20 roll also adds any boons or banes you've set on the page. You can edit a

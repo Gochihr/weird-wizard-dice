@@ -130,7 +130,6 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: v
 .inline-fields .field { margin-top: 0; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
-.chips.tight { margin: 8px 0 4px; }
 .chip {
   appearance: none; cursor: pointer; font: inherit; font-weight: 600; color: var(--text);
   background: var(--card-2); border: 2px solid var(--line); border-radius: 999px;
@@ -138,7 +137,6 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: v
 }
 .chip[aria-checked=true] { border-color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 25%, var(--card-2)); }
 .chip .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
-.chip.die-chip { min-width: 62px; justify-content: center; padding: 0 12px; }
 
 /* boon / bane steppers */
 .bb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }

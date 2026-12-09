@@ -13,7 +13,7 @@ const ATTRIBUTES = [
   ['intellect', 'Intellect'],
   ['will', 'Will'],
 ];
-const DICE = [4, 6, 8, 10, 12, 20];
+const ATTRIBUTE_SHORT = { strength: 'Str', agility: 'Agi', intellect: 'Int', will: 'Wil' };
 const GUEST = '';
 
 const HISTORY_LIMIT = 20;
@@ -137,22 +137,6 @@ function updatePreview() {
   $('#roll-preview').textContent = `This will roll: ${d20Summary(currentModifiers(), state.boons, state.banes)}`;
 }
 
-function renderDiceChips() {
-  const expr = $('#expr');
-  $('#dice-chips').replaceChildren(
-    ...DICE.map((sides) =>
-      h('button', {
-        class: 'chip die-chip', type: 'button', text: `+d${sides}`,
-        onclick: () => {
-          expr.value = expr.value.trim() ? `${expr.value.trim()}+1d${sides}` : `1d${sides}`;
-          memory.set('expr', expr.value);
-        },
-      }),
-    ),
-    h('button', { class: 'chip die-chip', type: 'button', text: 'Clear', onclick: () => { expr.value = ''; memory.set('expr', ''); expr.focus(); } }),
-  );
-}
-
 /* ------------------------------------------------------------------ */
 /* Roll buttons                                                        */
 /* ------------------------------------------------------------------ */
@@ -173,8 +157,12 @@ export function renderAttributeChips() {
     ...(c
       ? ATTRIBUTES.map(([key, label]) =>
           h('button',
-            { class: 'chip', type: 'button', role: 'radio', 'aria-checked': state.attr === key, onclick: () => choose(key) },
-            label,
+            {
+              class: 'chip', type: 'button', role: 'radio', 'aria-checked': state.attr === key,
+              'aria-label': `${label} ${signed(c.mods[key] ?? 0)}`, // buttons show the short name; screen readers get the full one
+              onclick: () => choose(key),
+            },
+            ATTRIBUTE_SHORT[key],
             h('span', { class: 'mod-value', text: signed(c.mods[key] ?? 0) })))
       : []),
   );
@@ -538,7 +526,6 @@ function init() {
   buildStepper($('#boon-stepper'), 'boon');
   buildStepper($('#bane-stepper'), 'bane');
   renderBoonsBanes();
-  renderDiceChips();
 
   bonusInput().addEventListener('input', updatePreview);
   bonusInput().addEventListener('change', () => setBonus(getBonus()));
