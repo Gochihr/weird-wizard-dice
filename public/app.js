@@ -256,6 +256,9 @@ export async function roll(request) {
       state.boons = 0;
       state.banes = 0;
       renderBoonsBanes();
+      state.attr = '';
+      memory.set('attr', '');
+      renderAttributeChips();
       setBonus(0);
     }
   } catch (err) {

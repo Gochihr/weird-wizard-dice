@@ -61,8 +61,9 @@ contains no secrets (see "Keep your webhook private").
 1. Open the link your GM sent. You should see **Discord connected**.
 2. **Who's rolling?** Tap **+ New character** the first time and fill in your name and attribute modifiers
    (or just type your name and roll as a guest).
-3. **Boons & Banes:** tap **+** for each (max 3 of each). They reset after each roll unless you tick
-   *Keep boons, banes & bonus after rolling*.
+3. **Boons & Banes:** tap **+** for each (max 3 of each). After each roll, the boons, banes, bonus and
+   attribute all reset (the attribute goes back to **None**) unless you tick
+   *Keep attribute, boons, banes & bonus after rolling*.
 4. **Roll!**
    - **d20 roll** — optionally pick an attribute, optionally set an **Other bonus**, then **Roll d20**. Discord shows
      the d20, each modifier and the total. The DM decides what it means.
