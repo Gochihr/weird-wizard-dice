@@ -22,6 +22,7 @@ export const MAX_SIDES = 1000;
 export const MAX_MODIFIERS = 6;
 export const ROLL_TYPES = ['d20', 'trait', 'damage', 'custom'];
 export const MAX_ACES = 12; // a die can ace at most this many times in a row
+export const DEFAULT_TARGET = 4; // Savage Worlds target number when none is given
 
 export class RollError extends Error {
   constructor(message) {
@@ -254,11 +255,13 @@ export function rollTrait({ sides, wild = true, modifiers = [], target = null } 
   const total = (kept === 'wild' ? wildTotal : traitTotal) + modifier;
   const criticalFailure = Boolean(wildRolls) && traitRolls[0] === 1 && wildRolls[0] === 1;
 
-  const tn = target === null || target === '' || target === undefined ? null : clampInt(target, 1, 99, null);
-  let outcome = null;
+  // No target number given means the usual 4.
+  const tn = target === null || target === '' || target === undefined ? DEFAULT_TARGET : clampInt(target, 1, 99, DEFAULT_TARGET);
+  let outcome;
   let raises = 0;
-  if (criticalFailure) outcome = 'critical failure';
-  else if (tn !== null) {
+  if (criticalFailure) {
+    outcome = 'critical failure';
+  } else {
     raises = total >= tn ? Math.floor((total - tn) / 4) : 0;
     outcome = total < tn ? 'failure' : raises > 0 ? 'raise' : 'success';
   }
@@ -275,22 +278,36 @@ export function rollTrait({ sides, wild = true, modifiers = [], target = null } 
   };
 }
 
+/**
+ * Savage Worlds: what a damage total does to a target with this Toughness (null if none was given).
+ * Damage that equals or beats Toughness leaves the target Shaken; every full 4 over it is a Wound.
+ */
+export function damageEffect(total, toughness) {
+  if (toughness === null || toughness === undefined || toughness === '') return null;
+  const t = clampInt(toughness, 1, 99, null);
+  if (t === null) return null;
+  if (total < t) return { toughness: t, effect: 'no effect', wounds: 0 };
+  const wounds = Math.floor((total - t) / 4);
+  return { toughness: t, effect: wounds > 0 ? 'wounds' : 'shaken', wounds };
+}
+
 /** The damage rolled together with an attack. Returns just what's needed to show it. */
 function rollTogetherDamage(request, rand, { explode = false, doubleDice = false } = {}) {
   const expr = String(request.damage ?? '').trim();
   if (!expr) return null;
   const { expression, groups, total } = rollExpression({ expression: expr, explode, doubleDice }, rand);
-  return { expression, groups, total, ...(doubleDice ? { critical: true } : {}) };
+  return { expression, groups, total, ...(doubleDice ? { critical: true } : {}), ...damageEffect(total, request.toughness) };
 }
 
 /**
  * Perform a roll request from the page.
  * request: { type: 'd20' | 'trait' | 'damage' | 'custom', label, name, modifiers, expression, boons, banes,
- *            advantage, crits, trait: { sides }, wild, target, damage, explodeDamage }
+ *            advantage, crits, trait: { sides }, wild, target, damage, explodeDamage, toughness }
  *   advantage: d20 only. Treat boons/banes as Advantage/Disadvantage.
  *   crits:     d20 only. Note a natural 20 / 1, and double the damage dice on a natural 20.
  *   damage:    optional dice expression rolled together with a d20 or trait roll.
  *   explodeDamage: damage dice ace (Savage Worlds), for damage rolls and damage rolled together.
+ *   toughness: Savage Worlds target Toughness; damage is then reported as no effect, Shaken, or N Wounds.
  * Returns a plain, JSON-friendly result object.
  */
 export function performRoll(request = {}, { rand = defaultRand, name } = {}) {
@@ -327,8 +344,11 @@ export function performRoll(request = {}, { rand = defaultRand, name } = {}) {
     if (damage) result.damage = damage;
     return result;
   }
-  return {
+  const result = {
     ...base,
     ...rollExpression({ expression: request.expression, boons: request.boons, banes: request.banes, explode }, rand),
   };
+  // Savage Worlds: a damage roll against a known Toughness says how many Wounds it causes.
+  if (type === 'damage') Object.assign(result, damageEffect(result.total, request.toughness));
+  return result;
 }

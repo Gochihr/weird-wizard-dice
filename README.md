@@ -106,10 +106,13 @@ Everything on a character is saved in this browser and included in *Download bac
 - **Character:** six ability scores (the modifiers are worked out), level (which sets the proficiency bonus),
   spellcasting ability, and proficiencies (saving throws, plus skills with Proficient or Expertise).
 - **Stats:** AC, Speed, Hit Dice; then Max HP, Damage and HP, with **Take damage** and **Heal**.
-- **Roll menu:** ability checks, saving throws, all 18 skills, weapon attacks (Str or Dex), spell attacks and
-  initiative, each showing its total. Proficiency is added for you and shown as its own line in Discord.
-- **Advantage / Disadvantage** replace boons and banes: roll two d20s and keep the higher or lower. They cancel
-  each other and never stack.
+- **Roll buttons:** ability checks, saving throws, all 18 skills, weapon attacks (Str or Dex), spell attacks and
+  initiative, each a button showing its total. Tap one to pick it (tap it again to un-pick it); only one can be picked
+  at a time. Proficiency is added for you and shown as its own line in Discord.
+- **Advantage / Disadvantage** replace boons and banes, as two buttons that work the same way: pick one (or neither).
+  The roll uses two d20s and keeps the higher or lower.
+- **Spell Slots:** a card with one row for each spell level 1 to 9. Type how many **Slots** you have, and tick a box for
+  each one you **Spend**. **Reset** unticks everything, for a long rest.
 - A **natural 20** is announced as a critical hit, and when damage is rolled together with the attack the damage dice
   are doubled. A natural 1 is noted too. The d20 total is still just a number: the DM decides if it hits.
 
@@ -117,14 +120,19 @@ Everything on a character is saved in this browser and included in *Download bac
 - **Character:** five attributes and any number of skills, each with a die (d4 to d12), and whether they are a
   Wild Card. Anything not listed can be rolled as **Unskilled** (d4, −2).
 - **Stats:** Parry, Toughness, Pace; then **Wounds**, **Fatigue** and **Bennies** counters.
-- **Trait roll:** pick the attribute or skill, set an **Other bonus**, optionally a **Target number**, and roll. The trait die and
-  the d6 **Wild Die** (untick it for Extras) are rolled, and the higher one is kept. Dice **ace**: a maximum roll is
-  rolled again and added, as many times as it comes up. Snake eyes (both dice show a 1) is a critical failure.
-- With a target number the result says **Failure**, **Success** or **Success with N raises** (one per 4 over).
-  Leave the target blank and just the total is shown.
+- **Trait roll:** pick the attribute or skill from the buttons (tap again to un-pick it), set an **Other bonus**, and roll.
+  The trait die and the d6 **Wild Die** (untick it for Extras) are rolled, and the higher one is kept. Dice **ace**: a
+  maximum roll is rolled again and added, as many times as it comes up. Snake eyes (both dice show a 1) is a
+  critical failure.
+- The result says **Failure**, **Success** or **Success with N raises** (one per 4 over). The target number is **4**
+  unless you type a different **Target number**.
 - **Wound and Fatigue penalties** (−1 each, up to −3 and −2) are added automatically and shown in the roll. Untick the
   box on the roll card if an Edge ignores them.
-- **Roll Damage** aces every die as well.
+- **Roll Damage** aces every die as well. Type the target's **Toughness** on the damage card (optional) and the result
+  says **No effect**, **Shaken** (damage equals or beats Toughness) or **N Wounds** (one per full 4 over). It also
+  works on damage rolled together with a quick roll. It doesn't know if the target was already Shaken.
+- **Power Points & Ammo:** a card with a − / + counter and a maximum for each. **Recharge** and **Reload** fill them
+  back up to the maximum.
 
 ## Names and Discord
 
@@ -136,7 +144,7 @@ Double-click **`start.bat`** (needs [Node.js](https://nodejs.org), LTS) or run:
 
 ```bash
 npm start     # http://localhost:3000, a tiny static file server for previewing public/
-npm test      # 73 tests, no dependencies to install
+npm test      # 78 tests, no dependencies to install
 ```
 
 ## Files

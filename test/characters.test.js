@@ -298,3 +298,39 @@ test('safeStorage falls back to memory when localStorage is unavailable', () => 
   s.removeItem('k');
   assert.equal(s.getItem('k'), null);
 });
+
+test('5e spell slots: nine levels, spent never goes over the slots, and they travel in a backup', () => {
+  const store = createCharacterStore(fakeStorage());
+  const none = store.create({ name: 'Plain', system: 'dnd5e' });
+  assert.equal(none.spellSlots.length, 9);
+  assert.ok(none.spellSlots.every((s) => s.slots === 0 && s.spent === 0));
+
+  const c = store.create({
+    name: 'Merlin', system: 'dnd5e',
+    spellSlots: [{ slots: 4, spent: 9 }, { slots: '3', spent: 1 }, { slots: 99, spent: 'x' }, { slots: -2, spent: 2 }],
+  });
+  assert.deepEqual(c.spellSlots.slice(0, 4), [{ slots: 4, spent: 4 }, { slots: 3, spent: 1 }, { slots: 9, spent: 0 }, { slots: 0, spent: 0 }]);
+
+  const lowered = store.update(c.id, { ...c, spellSlots: c.spellSlots.map((s, i) => (i === 0 ? { slots: 2, spent: 4 } : s)) });
+  assert.deepEqual(lowered.spellSlots[0], { slots: 2, spent: 2 });
+
+  const b = createCharacterStore(fakeStorage());
+  b.importText(JSON.stringify(store.exportData()));
+  assert.deepEqual(b.get(c.id).spellSlots[1], { slots: 3, spent: 1 });
+});
+
+test('Savage Worlds Power Points and Ammo: what is left never goes over the maximum', () => {
+  const store = createCharacterStore(fakeStorage());
+  const c = store.create({ name: 'Hana', system: 'swade', pp: { cur: 20, max: 15 }, ammo: { cur: 6, max: 0 } });
+  assert.deepEqual(c.pp, { cur: 15, max: 15 });
+  assert.deepEqual(c.ammo, { cur: 6, max: 0 }); // no maximum set yet, so no cap
+  assert.deepEqual(store.create({ name: 'Old', system: 'swade' }).pp, { cur: 0, max: 0 });
+  assert.deepEqual(store.create({ name: 'Junk', pp: { cur: 'x', max: -4 } }).pp, { cur: 0, max: 0 });
+  assert.deepEqual(store.create({ name: 'Big', pp: { cur: 5000, max: 5000 } }).pp, { cur: 999, max: 999 });
+
+  const again = store.update(c.id, { ...c, pp: { ...c.pp, max: 10 } });
+  assert.deepEqual(again.pp, { cur: 10, max: 10 }); // lowering the maximum pulls the count down with it
+  const b = createCharacterStore(fakeStorage());
+  b.importText(JSON.stringify(store.exportData()));
+  assert.deepEqual(b.get(c.id).ammo, { cur: 6, max: 0 });
+});

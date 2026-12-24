@@ -78,7 +78,6 @@ export const SYSTEMS = {
       { key: 'will', label: 'Will', short: 'Wil' },
     ],
     attrKind: 'mod', attrDefault: 0, attrMin: -20, attrMax: 20, attrHelp: 'Type the modifier for each attribute, like +1 or −1.',
-    picker: 'chips',
     rollTitle: 'd20 roll',
     rollType: 'd20',
     bb: { boon: 'Boons', bane: 'Banes', noun: ['boon', 'bane'], max: 3, advantage: false },
@@ -94,7 +93,6 @@ export const SYSTEMS = {
     name: 'D&D 5th Edition',
     attrs: ABILITIES_5E,
     attrKind: 'score', attrDefault: 10, attrMin: 1, attrMax: 30, attrHelp: 'Type the ability score for each (like 14). The modifier is worked out for you.',
-    picker: 'select',
     rollTitle: 'd20 roll',
     rollType: 'd20',
     bb: { boon: 'Advantage', bane: 'Disadvantage', noun: ['advantage', 'disadvantage'], max: 1, advantage: true },
@@ -110,7 +108,6 @@ export const SYSTEMS = {
     name: 'Savage Worlds',
     attrs: ATTRIBUTES_SW,
     attrKind: 'die', attrDefault: 6, attrMin: 4, attrMax: 12, attrHelp: 'Pick the die for each attribute.',
-    picker: 'select',
     rollTitle: 'Trait roll',
     rollType: 'trait',
     bb: null,
@@ -134,7 +131,7 @@ export const systemOf = (id) => SYSTEMS[id] ?? SYSTEMS[DEFAULT_SYSTEM];
 export function targets(systemId, character) {
   const sys = systemOf(systemId);
   if (!character) {
-    if (sys.id === 'swade') return [{ group: 'Trait die', options: DIE_SIDES.map((s) => ({ key: `die:${s}`, label: `d${s}`, detail: '' })) }];
+    if (sys.id === 'swade') return [{ group: 'Trait die', options: DIE_SIDES.map((s) => ({ key: `die:${s}`, label: `d${s}`, short: `d${s}`, detail: '' })) }];
     return [];
   }
 
@@ -147,37 +144,37 @@ export function targets(systemId, character) {
     const pb = profBonus(character.level);
     const abil = (k) => sys.attrs.find((a) => a.key === k);
     return [
-      { group: 'Ability checks', options: sys.attrs.map((a) => ({ key: `check:${a.key}`, label: `${a.label} check`, detail: sign(mod(a.key)) })) },
+      { group: 'Ability checks', options: sys.attrs.map((a) => ({ key: `check:${a.key}`, label: `${a.label} check`, short: a.short, detail: sign(mod(a.key)) })) },
       {
         group: 'Saving throws',
-        options: sys.attrs.map((a) => ({ key: `save:${a.key}`, label: `${a.label} save`, detail: sign(mod(a.key) + (character.profs?.[`save:${a.key}`] ? pb : 0)) })),
+        options: sys.attrs.map((a) => ({ key: `save:${a.key}`, label: `${a.label} save`, short: a.short, detail: sign(mod(a.key) + (character.profs?.[`save:${a.key}`] ? pb : 0)) })),
       },
       {
         group: 'Skills',
         options: SKILLS_5E.map((s) => ({
-          key: `skill:${s.key}`, label: s.label,
+          key: `skill:${s.key}`, label: s.label, short: s.label,
           detail: sign(mod(s.ability) + pb * (character.profs?.[`skill:${s.key}`] ?? 0)),
         })),
       },
       {
         group: 'Attacks',
         options: [
-          { key: 'attack:str', label: `${abil('str').label} attack`, detail: sign(mod('str') + pb) },
-          { key: 'attack:dex', label: `${abil('dex').label} attack`, detail: sign(mod('dex') + pb) },
-          { key: 'attack:spell', label: 'Spell attack', detail: sign(mod(character.castAbility || 'int') + pb) },
+          { key: 'attack:str', label: `${abil('str').label} attack`, short: 'Str', detail: sign(mod('str') + pb) },
+          { key: 'attack:dex', label: `${abil('dex').label} attack`, short: 'Dex', detail: sign(mod('dex') + pb) },
+          { key: 'attack:spell', label: 'Spell attack', short: 'Spell', detail: sign(mod(character.castAbility || 'int') + pb) },
         ],
       },
-      { group: 'Other', options: [{ key: 'initiative', label: 'Initiative', detail: sign(mod('dex')) }] },
+      { group: 'Other', options: [{ key: 'initiative', label: 'Initiative', short: 'Initiative', detail: sign(mod('dex')) }] },
     ];
   }
 
   // Savage Worlds
   return [
-    { group: 'Attributes', options: sys.attrs.map((a) => ({ key: `attr:${a.key}`, label: a.label, detail: `d${character.mods[a.key] ?? 6}` })) },
+    { group: 'Attributes', options: sys.attrs.map((a) => ({ key: `attr:${a.key}`, label: a.label, short: a.label, detail: `d${character.mods[a.key] ?? 6}` })) },
     ...(character.skills?.length
-      ? [{ group: 'Skills', options: character.skills.map((s) => ({ key: `skill:${s.id}`, label: s.name, detail: `d${s.sides}` })) }]
+      ? [{ group: 'Skills', options: character.skills.map((s) => ({ key: `skill:${s.id}`, label: s.name, short: s.name, detail: `d${s.sides}` })) }]
       : []),
-    { group: 'Other', options: [{ key: 'unskilled', label: 'Unskilled', detail: 'd4 −2' }] },
+    { group: 'Other', options: [{ key: 'unskilled', label: 'Unskilled', short: 'Unskilled', detail: 'd4 −2' }] },
   ];
 }
 

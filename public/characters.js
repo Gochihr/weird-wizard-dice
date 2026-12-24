@@ -12,6 +12,8 @@ export const MAX_NOTES = 60;
 export const MAX_ITEMS = 100;
 export const MAX_QTY = 9999;
 export const MAX_STAT_LENGTH = 10;
+export const MAX_SLOTS = 9; // spell slots per level
+export const MAX_COUNTER = 999; // Power Points and Ammo
 const DEFAULT_COLOR = '#8e6bd8';
 
 function intIn(value, lo, hi, fallback = 0) {
@@ -129,8 +131,18 @@ export function cleanCharacter(input, id = makeId()) {
     fatigue: intIn(input?.tracks?.fatigue, 0, 9),
     bennies: intIn(input?.tracks?.bennies, 0, 99),
   };
+  // D&D 5e spell slots: for each spell level 1 to 9, how many slots there are and how many are spent.
+  const spellSlots = Array.from({ length: 9 }, (_, i) => {
+    const slots = intIn(input?.spellSlots?.[i]?.slots, 0, MAX_SLOTS);
+    return { slots, spent: intIn(input?.spellSlots?.[i]?.spent, 0, slots) };
+  });
+  // Savage Worlds Power Points and Ammo: what's left and the most there can be (0 = no limit set).
+  const counter = (v) => {
+    const max = intIn(v?.max, 0, MAX_COUNTER);
+    return { cur: intIn(v?.cur, 0, max > 0 ? max : MAX_COUNTER), max };
+  };
   return {
-    id, system, name, color, avatarUrl, mods, health, damage,
+    id, system, name, color, avatarUrl, mods, health, damage, spellSlots, pp: counter(input?.pp), ammo: counter(input?.ammo),
     stat1: stats[0], stat2: stats[1], stat3: stats[2],
     level: intIn(input?.level, 1, 20, 1),
     castAbility: SYSTEMS.dnd5e.attrs.some((a) => a.key === input?.castAbility) ? input.castAbility : 'int',

@@ -175,7 +175,7 @@ function shortcutRow(s, index) {
             h('option', { value: '', text: blank, selected: !s.attribute }),
             ...groups.map((g) =>
               h('optgroup', { label: g.group || pickerLabel },
-                ...g.options.map((o) => h('option', { value: o.key, text: o.detail ? `${o.label} (${o.detail})` : o.label, selected: o.key === s.attribute }))))), sys.picker === 'select' ? 'attr-wide' : ''),
+                ...g.options.map((o) => h('option', { value: o.key, text: o.detail ? `${o.label} (${o.detail})` : o.label, selected: o.key === s.attribute }))))), sys.id !== 'ww' ? 'attr-wide' : ''),
           field('Bonus', h('input', { type: 'number', min: -99, max: 99, value: s.bonus ?? 0, oninput: (e) => { s.bonus = e.target.value; } })),
           ...(bb ? [count('boons', bb.boon), count('banes', bb.bane)] : []),
           h('label', { class: 'check-line full' },

@@ -37,6 +37,15 @@ export function describeOutcome(r) {
   return r.raises ? `Success with ${plural(r.raises, 'raise')}${vs}` : `Success${vs}`;
 }
 
+/** Savage Worlds damage against a known Toughness: "No effect", "Shaken" or "2 Wounds" (empty if no Toughness was given). */
+export function describeEffect(r) {
+  if (!r.effect) return '';
+  const vs = ` (Toughness ${r.toughness})`;
+  if (r.effect === 'no effect') return `No effect${vs}`;
+  if (r.effect === 'shaken') return `Shaken${vs}`;
+  return `${plural(r.wounds, 'Wound')}${vs}`;
+}
+
 /** Human-readable "how we got that number" line. */
 export function describeBreakdown(r) {
   const parts = [];
@@ -69,6 +78,8 @@ export function describeBreakdown(r) {
   if (r.natural) text += `\n**${r.natural === 'critical hit' ? 'Natural 20 — critical hit!' : 'Natural 1'}**`;
   const verdict = describeOutcome(r);
   if (verdict) text += `\n**${verdict}**`;
+  const effect = describeEffect(r);
+  if (effect) text += `\n**${effect}**`;
   return text;
 }
 

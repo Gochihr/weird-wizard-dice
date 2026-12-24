@@ -115,8 +115,7 @@
         <h2 id="roll-h">d20 roll</h2>
         <div id="picker-field" class="field">
           <span id="attr-label" class="label-like"><b>Attribute</b> <span class="muted">(optional)</span></span>
-          <div id="attr-chips" class="chips" role="radiogroup" aria-labelledby="attr-label"></div>
-          <select id="attr-select" aria-labelledby="attr-label" hidden></select>
+          <div id="attr-chips" class="chip-groups" role="radiogroup" aria-labelledby="attr-label"></div>
           <p id="attr-hint" class="hint" hidden>Make a character to save your attribute modifiers, or just use the bonus below.</p>
         </div>
         <div class="field">
@@ -131,12 +130,14 @@
           <div class="stepper boon" id="boon-stepper"></div>
           <div class="stepper bane" id="bane-stepper"></div>
         </div>
+        <!-- D&D 5e: Advantage / Disadvantage as toggle buttons (pick one, tap again to clear) -->
+        <div id="adv-toggle" class="chips" role="radiogroup" aria-label="Advantage or disadvantage" hidden></div>
         <!-- Savage Worlds only -->
         <div id="sw-extra" hidden>
           <div class="inline-fields">
             <label class="check-line"><input type="checkbox" id="sw-wild" checked> Wild Die</label>
             <div class="field">
-              <label for="sw-target">Target number <span class="muted">(optional)</span></label>
+              <label for="sw-target">Target number <span class="muted">(blank is 4)</span></label>
               <input id="sw-target" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="4">
             </div>
           </div>
@@ -155,11 +156,32 @@
           <label for="expr">Dice <span class="muted">(like 1d8+2)</span></label>
           <input id="expr" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="1d6">
         </div>
+        <!-- Savage Worlds only -->
+        <div id="sw-toughness-field" class="field" hidden>
+          <label for="sw-toughness">Target's Toughness <span class="muted">(optional: works out Wounds)</span></label>
+          <input id="sw-toughness" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="e.g. 6">
+        </div>
         <div class="row">
           <button id="roll-damage" class="btn big roll-btn" type="button">Roll Damage</button>
           <button id="roll-custom" class="btn big ghost roll-btn" type="button">Roll dice</button>
           <button id="save-damage" class="btn small ghost" type="button" title="Save this damage roll as a one-tap button for your character">★ Save</button>
         </div>
+      </section>
+
+      <!-- D&D 5e -->
+      <section id="slots-card" class="card" aria-labelledby="ss-h" hidden>
+        <h2 id="ss-h">Spell Slots</h2>
+        <div class="slots-head" aria-hidden="true"><span>Level</span><span>Slots</span><span>Spent</span></div>
+        <div id="slots-list" class="slots-list"></div>
+        <div class="row">
+          <button id="slots-reset" class="btn small ghost" type="button">Reset (uncheck all)</button>
+        </div>
+      </section>
+
+      <!-- Savage Worlds -->
+      <section id="resources-card" class="card" aria-labelledby="rs-h" hidden>
+        <h2 id="rs-h">Power Points &amp; Ammo</h2>
+        <div id="resources-list" class="res-list"></div>
       </section>
 
       <section id="abilities-card" class="card" aria-labelledby="ab-h" hidden>

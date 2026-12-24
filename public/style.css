@@ -366,3 +366,35 @@ code { background: var(--card-2); padding: 1px 6px; border-radius: 6px; }
 .flag.bad { color: var(--bad); border-color: var(--bad); }
 /* On a phone the game menu header would eat a lot of the screen if it stayed pinned. */
 @media (max-width: 600px) { .top { position: static; } }
+
+/* ---------- roll buttons grouped by kind (5e, Savage Worlds) ---------- */
+.chip-group + .chip-group { margin-top: 10px; }
+.group-label { display: block; margin-bottom: 6px; color: var(--muted); font-weight: 700; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+.chip-group .chips { margin-bottom: 0; }
+.chip.compact { min-height: 40px; padding: 0 12px; }
+.flag.neutral { color: var(--text); border-color: var(--line); }
+.damage-flag { margin-top: 6px; }
+
+/* ---------- D&D spell slots ---------- */
+.slots-head, .slot-row { display: grid; grid-template-columns: 54px 74px minmax(0, 1fr); gap: 10px; align-items: center; }
+.slots-head { color: var(--muted); font-weight: 700; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+.slots-list { display: flex; flex-direction: column; gap: 6px; }
+.slot-row { min-height: 44px; }
+.slot-row .slot-level { font-weight: 800; text-align: center; background: var(--card-2); border-radius: 8px; padding: 8px 0; }
+.slot-row input[type=number] { min-height: 40px; padding: 4px; text-align: center; font-weight: 800; font-size: 1.1rem; }
+.slot-boxes { display: flex; flex-wrap: wrap; gap: 2px; }
+.slot-box { display: inline-grid; place-items: center; width: 34px; height: 34px; cursor: pointer; }
+.slot-box input { width: 24px; height: 24px; margin: 0; }
+.slot-none { color: var(--muted); }
+
+/* ---------- Savage Worlds Power Points and Ammo ---------- */
+.res-list { display: flex; flex-direction: column; gap: 14px; }
+.res-name { font-weight: 700; margin-bottom: 6px; }
+.res-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
+.res-controls .step-btn { width: 40px; height: 40px; font-size: 1.3rem; }
+.res-controls input { min-height: 44px; padding: 4px; text-align: center; font-size: 1.3rem; font-weight: 800; }
+.res-controls .slash { color: var(--muted); font-weight: 800; }
+@media (max-width: 420px) {
+  .res-controls { grid-template-columns: auto minmax(0, 1fr) auto auto minmax(0, 1fr) auto; }
+  .res-controls .refill { grid-column: 1 / -1; }
+}

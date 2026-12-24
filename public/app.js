@@ -1,10 +1,10 @@
 import { $, h, memory, toast } from './util.js';
 import { openCharacterEditor, openShortcutSaver } from './editor.js';
 import { initSettings } from './setup.js';
-import { characterStore, MAX_ABILITIES, MAX_NOTES, MAX_ITEMS, MAX_QTY } from './characters.js';
+import { characterStore, MAX_ABILITIES, MAX_NOTES, MAX_ITEMS, MAX_QTY, MAX_SLOTS, MAX_COUNTER } from './characters.js';
 import { openAbilityEditor } from './abilities.js';
 import { performRoll } from './dice.js';
-import { buildPayload, postToDiscord, describeOutcome } from './discord.js';
+import { buildPayload, postToDiscord, describeOutcome, describeEffect } from './discord.js';
 import { readHookFromHash } from './webhook.js';
 import { SYSTEMS, SYSTEM_IDS, DEFAULT_SYSTEM, systemOf, targets, resolveTarget, swadePenalties } from './systems.js';
 
@@ -79,7 +79,7 @@ export function renderCharacters() {
 
 function buildStepper(container, kind) {
   const bb = sys().bb;
-  if (!bb) {
+  if (!bb || bb.advantage) {
     container.replaceChildren();
     container.update = () => {};
     return;
@@ -103,7 +103,26 @@ function buildStepper(container, kind) {
 export function renderBoonsBanes() {
   $('#boon-stepper').update();
   $('#bane-stepper').update();
+  renderAdvantageToggle();
   updatePreview();
+}
+
+/** D&D 5e: Advantage and Disadvantage as two buttons. Pick one, or tap it again to clear it. */
+function renderAdvantageToggle() {
+  const box = $('#adv-toggle');
+  const on = sys().bb?.advantage === true;
+  box.hidden = !on;
+  if (!on) return;
+  const chip = (label, key, other) =>
+    h('button', {
+      class: 'chip', type: 'button', role: 'radio', 'aria-checked': state[key] > 0,
+      onclick: () => {
+        state[key] = state[key] > 0 ? 0 : 1;
+        state[other] = 0;
+        renderBoonsBanes();
+      },
+    }, label);
+  box.replaceChildren(chip(sys().bb.boon, 'boons', 'banes'), chip(sys().bb.bane, 'banes', 'boons'));
 }
 
 /** "2 boons" / "1 bane" / "1 advantage" for whatever is left after they cancel ('' if nothing is left). */
@@ -158,11 +177,11 @@ function updatePreview() {
   const preview = $('#roll-preview');
   if (state.system === 'swade') {
     const t = currentTarget();
-    preview.textContent = t
-      ? `This will roll: ${traitSummary(t, [...currentModifiers(), ...penaltyModifiers()], $('#sw-wild').checked)}`
-      : 'Pick what to roll above.';
+    preview.textContent = t ? `This will roll: ${traitSummary(t, [...currentModifiers(), ...penaltyModifiers()], $('#sw-wild').checked)}` : '';
+    preview.hidden = !t;
     return;
   }
+  preview.hidden = false;
   preview.textContent = `This will roll: ${d20Summary(currentModifiers(), state.boons, state.banes)}`;
 }
 
@@ -172,13 +191,13 @@ function updatePreview() {
 
 const PICKER_TEXT = {
   ww: { label: 'Attribute', optional: true },
-  dnd5e: { label: 'Roll', optional: true, blank: 'Just a d20 (no modifier)' },
-  swade: { label: 'Trait', optional: false, blank: 'Choose what to roll…' },
+  dnd5e: { label: 'Roll', optional: true },
+  swade: { label: 'Trait', optional: false },
 };
 
 /**
- * The "what are you rolling" picker. Weird Wizard shows attribute chips (tap one again to un-pick it);
- * D&D 5e and Savage Worlds show a menu, since there are many things to pick from.
+ * The "what are you rolling" picker: one toggle button per thing you can roll, grouped under small headings.
+ * Tap a button to pick it, tap it again to un-pick it. Only one can be picked at a time.
  */
 export function renderPicker() {
   const c = selectedCharacter();
@@ -189,40 +208,31 @@ export function renderPicker() {
   memory.set('attr', state.attr);
 
   $('#attr-label').replaceChildren(h('b', { text: text.label }), ' ', text.optional && h('span', { class: 'muted', text: '(optional)' }));
-  const chips = $('#attr-chips');
-  const select = $('#attr-select');
-  const useChips = s.picker === 'chips';
-  chips.hidden = !useChips || !c;
-  select.hidden = useChips;
-  $('#attr-hint').hidden = !(useChips && !c);
-  $('#picker-field').hidden = s.id === 'dnd5e' && !c; // nothing to pick without a character
+  const box = $('#attr-chips');
+  box.hidden = groups.length === 0;
+  $('#attr-hint').hidden = !(s.id === 'ww' && !c);
+  $('#picker-field').hidden = groups.length === 0 && s.id !== 'ww'; // 5e needs a character to have anything to pick
 
-  if (useChips) {
-    // Tapping the chosen attribute again un-picks it (back to "no attribute").
-    const choose = (key) => {
-      state.attr = state.attr === key ? '' : key;
-      renderPicker();
-    };
-    chips.replaceChildren(
-      ...(groups[0]?.options ?? []).map((o) =>
-        h('button',
-          {
-            class: 'chip', type: 'button', role: 'radio', 'aria-checked': state.attr === o.key,
-            'aria-label': `${o.label} ${o.detail}`, // buttons show the short name; screen readers get the full one
-            onclick: () => choose(o.key),
-          },
-          o.short,
-          h('span', { class: 'mod-value', text: o.detail }))),
-    );
-  } else {
-    select.replaceChildren(
-      h('option', { value: '', text: text.blank }),
-      ...groups.map((g) =>
-        h('optgroup', { label: g.group },
-          ...g.options.map((o) => h('option', { value: o.key, text: o.detail ? `${o.label} (${o.detail})` : o.label })))),
-    );
-    select.value = state.attr;
-  }
+  const choose = (key) => {
+    state.attr = state.attr === key ? '' : key;
+    renderPicker();
+  };
+  const many = groups.length > 1 || (groups[0]?.options.length ?? 0) > 6;
+  box.replaceChildren(
+    ...groups.map((g) =>
+      h('div', { class: 'chip-group' },
+        g.group && h('small', { class: 'group-label', text: g.group }),
+        h('div', { class: 'chips' },
+          ...g.options.map((o) =>
+            h('button',
+              {
+                class: `chip${many ? ' compact' : ''}`, type: 'button', role: 'radio', 'aria-checked': state.attr === o.key,
+                'aria-label': `${o.label} ${o.detail}`.trim(), // buttons show the short name; screen readers get the full one
+                onclick: () => choose(o.key),
+              },
+              o.short,
+              o.detail && h('span', { class: 'mod-value', text: o.detail })))))),
+  );
   updatePreview();
 }
 
@@ -231,8 +241,9 @@ function applyLabels() {
   const s = sys();
   $('#roll-h').textContent = s.rollTitle;
   $('#roll-d20').textContent = s.id === 'swade' ? 'Roll trait' : 'Roll d20';
-  $('#bb-grid').hidden = !s.bb;
+  $('#bb-grid').hidden = !s.bb || s.bb.advantage;
   $('#sw-extra').hidden = s.id !== 'swade';
+  $('#sw-toughness-field').hidden = s.id !== 'swade';
   $('#ab-h').textContent = s.titles.abilities;
   $('#eq-h').textContent = s.titles.equipment;
   $('#nt-h').textContent = s.titles.notes;
@@ -304,7 +315,7 @@ function checkRequest({ key, bonus = 0, boons = 0, banes = 0, damage = '', label
   if (s.id === 'swade') {
     return {
       ...base, type: 'trait', trait: t.trait, modifiers: [...modifiers, ...penaltyModifiers()],
-      wild: $('#sw-wild').checked, target: $('#sw-target').value || null, explodeDamage: true,
+      wild: $('#sw-wild').checked, target: $('#sw-target').value || null, explodeDamage: true, toughness: toughness(),
     };
   }
   return { ...base, type: 'd20', modifiers, boons, banes, advantage: s.bb.advantage, crits: s.crits };
@@ -323,7 +334,12 @@ function shortcutRequest(s) {
       label: s.label,
     });
   }
-  return { type: s.type, label: s.label, expression: s.expression, explodeDamage: sys().id === 'swade' };
+  return { type: s.type, label: s.label, expression: s.expression, explodeDamage: sys().id === 'swade', toughness: s.type === 'damage' ? toughness() : null };
+}
+
+/** Savage Worlds: the Toughness typed on the damage card (null if blank or another game). */
+function toughness() {
+  return sys().id === 'swade' ? $('#sw-toughness').value || null : null;
 }
 
 function setBusy(busy) {
@@ -464,6 +480,7 @@ function showResult(r) {
   const flag = r.natural
     ? (r.natural === 'critical hit' ? 'Natural 20: critical hit!' : 'Natural 1')
     : verdict;
+  const effect = describeEffect(r); // Savage Worlds: Wounds from a damage roll
   $('#result').replaceChildren(
     h('div', { class: 'result' },
       h('div', { class: 'result-head' }, h('b', { text: r.name }), ` — ${title}`),
@@ -472,9 +489,11 @@ function showResult(r) {
       renderBreakdown(r),
       cancel && h('div', { class: 'cancel-note', text: cancel }),
       flag && h('div', { class: `flag ${bad ? 'bad' : 'good'}`, text: flag }),
+      effect && h('div', { class: 'flag neutral', text: effect }),
       r.damage && h('div', { class: 'damage-part' },
         h('div', { class: 'damage-head' }, 'Damage ', h('b', { text: String(r.damage.total) }), r.damage.critical ? ' (dice doubled)' : ''),
-        renderBreakdown(r.damage)),
+        renderBreakdown(r.damage),
+        describeEffect(r.damage) && h('div', { class: 'flag neutral damage-flag', text: describeEffect(r.damage) })),
       postNote(r)),
   );
 }
@@ -741,6 +760,127 @@ function sortItems() {
   renderEquipment();
 }
 
+/* ------------------------------------------------------------------ */
+/* D&D 5e spell slots                                                  */
+/* ------------------------------------------------------------------ */
+
+/** Save one level's slots (or all of them) and return what was stored. */
+function saveSlots(slots) {
+  saveFields({ spellSlots: slots });
+  return selectedCharacter().spellSlots;
+}
+
+function slotRow(level, row) {
+  const boxes = h('div', { class: 'slot-boxes' });
+  const none = h('span', { class: 'slot-none', text: '—' });
+  const draw = (slots, spent) => {
+    boxes.replaceChildren(
+      ...(slots === 0
+        ? [none]
+        : Array.from({ length: slots }, (_, k) =>
+            h('label', { class: 'slot-box' },
+              h('input', {
+                type: 'checkbox', checked: k < spent, 'aria-label': `Level ${level + 1} slot ${k + 1} spent`,
+                onchange: () => {
+                  const spentNow = boxes.querySelectorAll('input:checked').length;
+                  commit({ spent: spentNow });
+                },
+              })))),
+    );
+  };
+  const input = h('input', {
+    type: 'number', min: 0, max: MAX_SLOTS, step: 1, value: row.slots, inputmode: 'numeric', 'aria-label': `Level ${level + 1} slots`,
+    onchange: (e) => {
+      const n = Math.max(0, Math.min(MAX_SLOTS, Math.trunc(Number(e.target.value)) || 0));
+      commit({ slots: n });
+    },
+  });
+  function commit(patch) {
+    const c = selectedCharacter();
+    if (!c) return;
+    const all = c.spellSlots.map((x, i) => (i === level ? { ...x, ...patch } : x));
+    try {
+      const saved = saveSlots(all)[level];
+      input.value = saved.slots;
+      draw(saved.slots, saved.spent);
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+  draw(row.slots, row.spent);
+  return h('div', { class: 'slot-row' }, h('div', { class: 'slot-level', text: String(level + 1) }), input, boxes);
+}
+
+export function renderSlots() {
+  const c = selectedCharacter();
+  const show = state.system === 'dnd5e' && Boolean(c);
+  $('#slots-card').hidden = !show;
+  if (!show) return;
+  $('#slots-list').replaceChildren(...c.spellSlots.map((row, i) => slotRow(i, row)));
+}
+
+function resetSlots() {
+  const c = selectedCharacter();
+  if (!c) return;
+  try {
+    saveSlots(c.spellSlots.map((x) => ({ ...x, spent: 0 })));
+  } catch (err) {
+    toast(err.message);
+  }
+  renderSlots();
+}
+
+/* ------------------------------------------------------------------ */
+/* Savage Worlds Power Points and Ammo                                 */
+/* ------------------------------------------------------------------ */
+
+const RESOURCES = [
+  { key: 'pp', label: 'Power Points', refill: 'Recharge' },
+  { key: 'ammo', label: 'Ammo', refill: 'Reload' },
+];
+
+function resourceRow({ key, label, refill }, value) {
+  const cur = h('input', { type: 'number', min: 0, max: MAX_COUNTER, step: 1, value: value.cur, inputmode: 'numeric', 'aria-label': `${label} left` });
+  const max = h('input', { type: 'number', min: 0, max: MAX_COUNTER, step: 1, value: value.max, inputmode: 'numeric', 'aria-label': `${label} maximum` });
+  const commit = (patch) => {
+    const c = selectedCharacter();
+    if (!c) return;
+    try {
+      saveFields({ [key]: { ...c[key], ...patch } });
+    } catch (err) {
+      toast(err.message);
+    }
+    const saved = selectedCharacter()[key];
+    cur.value = saved.cur;
+    max.value = saved.max;
+  };
+  const clamp = (n) => Math.max(0, Math.min(MAX_COUNTER, Math.trunc(Number(n)) || 0));
+  cur.addEventListener('change', () => commit({ cur: clamp(cur.value) }));
+  max.addEventListener('change', () => commit({ max: clamp(max.value) }));
+  const bump = (by) => commit({ cur: clamp(Number(cur.value) + by) });
+  return h('div', { class: 'res' },
+    h('div', { class: 'res-name', text: label }),
+    h('div', { class: 'res-controls' },
+      h('button', { class: 'step-btn', type: 'button', text: '−', 'aria-label': `Use one ${label.toLowerCase()}`, onclick: () => bump(-1) }),
+      cur,
+      h('span', { class: 'slash', 'aria-hidden': 'true', text: '/' }),
+      max,
+      h('button', { class: 'step-btn', type: 'button', text: '+', 'aria-label': `Gain one ${label.toLowerCase()}`, onclick: () => bump(1) }),
+      h('button', {
+        class: 'btn small ghost refill', type: 'button', text: refill,
+        title: `Fill ${label} back up to the maximum`,
+        onclick: () => { const c = selectedCharacter(); if (c && c[key].max > 0) commit({ cur: c[key].max }); },
+      })));
+}
+
+export function renderResources() {
+  const c = selectedCharacter();
+  const show = state.system === 'swade' && Boolean(c);
+  $('#resources-card').hidden = !show;
+  if (!show) return;
+  $('#resources-list').replaceChildren(...RESOURCES.map((r) => resourceRow(r, c[r.key])));
+}
+
 function initHealth() {
   const amountEl = $('#hp-amount');
   const amount = () => Math.max(1, clampHp(amountEl.value));
@@ -843,6 +983,8 @@ export function renderAll() {
   renderHealth();
   renderPicker();
   renderShortcuts();
+  renderSlots();
+  renderResources();
   renderAbilities();
   renderEquipment();
   renderNotes();
@@ -924,10 +1066,6 @@ function init() {
   $('#bonus-minus').addEventListener('click', () => setBonus(getBonus() - 1));
   $('#bonus-plus').addEventListener('click', () => setBonus(getBonus() + 1));
 
-  $('#attr-select').addEventListener('change', (e) => {
-    state.attr = e.target.value;
-    renderPicker();
-  });
   $('#sw-wild').addEventListener('change', updatePreview);
   $('#sw-penalty').addEventListener('change', updatePreview);
 
@@ -948,7 +1086,7 @@ function init() {
   $('#roll-d20').addEventListener('click', () =>
     roll(() => checkRequest({ key: state.attr, bonus: getBonus(), boons: state.boons, banes: state.banes })));
   // Savage Worlds damage dice ace (a maximum roll is rolled again and added).
-  $('#roll-damage').addEventListener('click', () => roll({ type: 'damage', expression: expr.value, explodeDamage: sys().id === 'swade' }));
+  $('#roll-damage').addEventListener('click', () => roll({ type: 'damage', expression: expr.value, explodeDamage: sys().id === 'swade', toughness: toughness() }));
   $('#roll-custom').addEventListener('click', () => roll({ type: 'custom', expression: expr.value }));
 
   $('#new-char').addEventListener('click', () =>
@@ -985,6 +1123,7 @@ function init() {
   });
 
   initHealth();
+  $('#slots-reset').addEventListener('click', resetSlots);
   $('#add-item').addEventListener('click', addItem);
   $('#sort-items').addEventListener('click', sortItems);
 

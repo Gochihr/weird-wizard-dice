@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { abilityMod, profBonus, targets, resolveTarget, swadePenalties, SYSTEMS } from '../public/systems.js';
-import { rollD20, rollTrait, rollExpression, rollAcing, performRoll, RollError } from '../public/dice.js';
+import { rollD20, rollTrait, rollExpression, rollAcing, performRoll, damageEffect, RollError } from '../public/dice.js';
 import { buildPayload } from '../public/discord.js';
 import { cleanCharacter } from '../public/characters.js';
 
@@ -120,7 +120,7 @@ test('SW: dice ace, rolling again on a maximum', () => {
 
 test('SW: trait roll keeps the higher of the trait die and the Wild Die, then adds modifiers', () => {
   const r = rollTrait({ sides: 8, modifiers: [{ label: 'Bonus', value: 2 }] }, seq(3, 5)); // trait 3, wild 5
-  assert.deepEqual([r.kept, r.total, r.outcome], ['wild', 7, null]);
+  assert.deepEqual([r.kept, r.total, r.outcome, r.target], ['wild', 7, 'success', 4]);
   const t = rollTrait({ sides: 8 }, seq(5, 5)); // tie goes to the trait die
   assert.equal(t.kept, 'trait');
   const noWild = rollTrait({ sides: 6, wild: false }, seq(4));
@@ -151,8 +151,11 @@ test('SW: success and raises against a target number; snake eyes is a critical f
   // Modifiers can't save a critical failure, and a one with a Wild Die that isn't also a one is fine.
   assert.equal(rollTrait({ sides: 6, target: 4, modifiers: [{ label: 'Bonus', value: 9 }] }, seq(1, 1)).outcome, 'critical failure');
   assert.equal(rollTrait({ sides: 6, target: 4 }, seq(1, 4)).outcome, 'success');
-  // No target number, no verdict.
-  assert.equal(rollTrait({ sides: 6 }, seq(2, 3)).outcome, null);
+  // No target number given means 4.
+  const plain = rollTrait({ sides: 6 }, seq(2, 3));
+  assert.deepEqual([plain.target, plain.outcome], [4, 'failure']);
+  assert.equal(rollTrait({ sides: 6, target: '' }, seq(4, 1)).outcome, 'success');
+  assert.equal(rollTrait({ sides: 6, target: 8 }, seq(4, 1)).outcome, 'failure'); // an explicit target still wins
   // Extras (no Wild Die) cannot roll snake eyes.
   assert.equal(rollTrait({ sides: 6, wild: false, target: 4 }, seq(1)).outcome, 'failure');
 });
@@ -206,4 +209,38 @@ test('Discord: advantage shows both d20s and a critical hit is announced with th
 test('systems list', () => {
   assert.deepEqual(Object.keys(SYSTEMS), ['ww', 'dnd5e', 'swade']);
   assert.ok(Object.values(SYSTEMS).every((s) => s.name && s.stats.length === 3 && s.attrs.length >= 4));
+});
+
+test('SW: damage against Toughness: Shaken at Toughness, a Wound for every 4 over', () => {
+  const fx = (total, t) => damageEffect(total, t);
+  assert.equal(fx(9, null), null);
+  assert.equal(fx(9, ''), null);
+  assert.deepEqual(fx(5, 6), { toughness: 6, effect: 'no effect', wounds: 0 });
+  assert.deepEqual(fx(6, 6), { toughness: 6, effect: 'shaken', wounds: 0 });
+  assert.deepEqual(fx(9, 6), { toughness: 6, effect: 'shaken', wounds: 0 });
+  assert.deepEqual(fx(10, 6), { toughness: 6, effect: 'wounds', wounds: 1 });
+  assert.deepEqual(fx(14, 6), { toughness: 6, effect: 'wounds', wounds: 2 });
+  assert.equal(fx(30, 6).wounds, 6);
+});
+
+test('SW: a damage roll reports its Wounds when Toughness is given, and so does damage rolled together', () => {
+  // 2d6+2 with aces: the first die rolls 6 then 3, the second 2, so 6+3+2+2 = 13 against Toughness 6.
+  const r = performRoll({ type: 'damage', expression: '2d6+2', toughness: 6, explodeDamage: true }, { rand: seq(6, 3, 2), name: 'Hana' });
+  assert.deepEqual([r.total, r.effect, r.wounds, r.toughness], [13, 'wounds', 1, 6]);
+  assert.equal(performRoll({ type: 'damage', expression: '1d6' }, { rand: seq(4), name: 'Hana' }).effect, undefined); // no Toughness, no verdict
+
+  const together = performRoll(
+    { type: 'trait', trait: { sides: 8 }, damage: 'd8', explodeDamage: true, toughness: 4 },
+    { rand: seq(5, 3, 5), name: 'Hana' }, // trait 5, wild 3, damage 5 -> exactly Toughness
+  );
+  assert.deepEqual([together.damage.total, together.damage.effect], [5, 'shaken']);
+});
+
+test('Discord: Toughness results are spelled out', () => {
+  const dmg = performRoll({ type: 'damage', expression: '2d6+2', toughness: 6, explodeDamage: true }, { rand: seq(6, 3, 2), name: 'Hana' });
+  assert.match(buildPayload(dmg).embeds[0].description, /\*\*1 Wound \(Toughness 6\)\*\*/);
+  const miss = performRoll({ type: 'damage', expression: '1d6', toughness: 6 }, { rand: seq(3), name: 'Hana' });
+  assert.match(buildPayload(miss).embeds[0].description, /\*\*No effect \(Toughness 6\)\*\*/);
+  const hit = performRoll({ type: 'trait', label: 'Fighting', trait: { sides: 8 }, damage: 'd8', toughness: 4 }, { rand: seq(5, 3, 5), name: 'Hana' });
+  assert.match(buildPayload(hit).embeds[0].description, /### Damage 5\n.*\n\*\*Shaken \(Toughness 4\)\*\*/);
 });
