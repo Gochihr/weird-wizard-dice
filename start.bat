@@ -1,5 +1,5 @@
 @echo off
-title Weird Wizard Dice
+title Tabletop Companion
 cd /d "%~dp0"
 
 where node >nul 2>nul
@@ -17,5 +17,5 @@ start "" cmd /c "timeout /t 2 /nobreak >nul & start http://localhost:3000"
 
 node src\server.js
 echo.
-echo The dice roller has stopped.
+echo Tabletop Companion has stopped.
 pause

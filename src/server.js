@@ -60,15 +60,15 @@ function main() {
   const server = createStaticServer();
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') {
-      console.error(`\nPort ${port} is already in use. Is the dice roller already running in another window?\n`);
+      console.error(`\nPort ${port} is already in use. Is Tabletop Companion already running in another window?\n`);
     } else {
       console.error(err);
     }
     process.exit(1);
   });
   server.listen(port, host, () => {
-    console.log('\n  Shadow of the Weird Wizard — Dice Roller (local preview)');
-    console.log('  --------------------------------------------------------');
+    console.log('\n  Tabletop Companion (local preview)');
+    console.log('  ----------------------------------');
     console.log(`  Open:  http://localhost:${port}`);
     console.log('\n  Keep this window open while you use it. Press Ctrl+C to stop.\n');
   });

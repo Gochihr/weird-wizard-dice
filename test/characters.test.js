@@ -24,7 +24,7 @@ test('create, validate, update and delete', () => {
     shortcuts: [
       { label: 'Axe', type: 'damage', expression: '1d8+2' },
       { label: 'Sneak', type: 'd20', attribute: 'agility', bonus: '2' },
-      { label: 'Odd', type: 'd20', attribute: 'luck', bonus: 'abc' },
+      { label: 'Odd', type: 'd20', attribute: '<b>luck</b>', bonus: 'abc' }, // not a usable key
     ],
   });
   assert.equal(c.color, '#aa3300');
@@ -71,21 +71,25 @@ test('quick d20 rolls can carry boons and banes (capped at 3); other types ignor
   assert.deepEqual([b.list()[0].shortcuts[0].boons, b.list()[0].shortcuts[0].banes], [2, 1]);
 });
 
-test('defense, speed and size are short text, cleaned, and survive edits and backups', () => {
+test('the three stat boxes are short text, cleaned, and survive edits and backups', () => {
   const store = createCharacterStore(fakeStorage());
-  const c = store.create({ name: 'Thorin', defense: ' 12 ', speed: 10, size: '1/2' });
-  assert.deepEqual([c.defense, c.speed, c.size], ['12', '10', '1/2']);
+  const c = store.create({ name: 'Thorin', stat1: ' 12 ', stat2: 10, stat3: '1/2' });
+  assert.deepEqual([c.stat1, c.stat2, c.stat3], ['12', '10', '1/2']);
 
-  const long = store.create({ name: 'Long', defense: 'x'.repeat(40), size: null });
-  assert.equal(long.defense.length, 10);
-  assert.deepEqual([long.speed, long.size], ['', '']); // characters saved before this feature have none
-  assert.deepEqual([store.create({ name: 'Old' }).defense, store.create({ name: 'Old2' }).size], ['', '']);
+  const long = store.create({ name: 'Long', stat1: 'x'.repeat(40), stat3: null });
+  assert.equal(long.stat1.length, 10);
+  assert.deepEqual([long.stat2, long.stat3], ['', '']);
+  assert.deepEqual([store.create({ name: 'Old' }).stat1, store.create({ name: 'Old2' }).stat3], ['', '']);
+
+  // Characters saved when the boxes were called Defense / Speed / Size are carried over.
+  const legacy = store.create({ name: 'Legacy', defense: '14', speed: '30', size: '1' });
+  assert.deepEqual([legacy.stat1, legacy.stat2, legacy.stat3], ['14', '30', '1']);
 
   const again = store.update(c.id, { ...c, health: 15 });
-  assert.deepEqual([again.defense, again.speed, again.size], ['12', '10', '1/2']);
+  assert.deepEqual([again.stat1, again.stat2, again.stat3], ['12', '10', '1/2']);
   const b = createCharacterStore(fakeStorage());
   b.importText(JSON.stringify(store.exportData()));
-  assert.deepEqual([b.get(c.id).defense, b.get(c.id).size], ['12', '1/2']);
+  assert.deepEqual([b.get(c.id).stat1, b.get(c.id).stat3], ['12', '1/2']);
 });
 
 test('abilities: title and description are cleaned, line breaks kept, unusable ones dropped', () => {

@@ -1,7 +1,7 @@
 {
-  "name": "sotww-dice",
+  "name": "tabletop-companion",
   "version": "1.0.0",
-  "description": "A tap-friendly dice roller for Shadow of the Weird Wizard that posts results to Discord via a webhook.",
+  "description": "A tap-friendly dice roller and character sheet for Shadow of the Weird Wizard, D&D 5e and Savage Worlds that posts results to Discord via a webhook.",
   "type": "module",
   "private": true,
   "engines": {

@@ -1,9 +1,9 @@
 // Characters live in the browser's own storage (GitHub Pages has no server to keep them).
 // Each player's characters stay on their device; use Settings -> backup to move them around.
 
-import { cleanText, parseExpression, RollError, ROLL_TYPES, makeId, MAX_BOONS_BANES } from './dice.js';
+import { cleanText, parseExpression, RollError, ROLL_TYPES, makeId } from './dice.js';
+import { SYSTEMS, SYSTEM_IDS, DEFAULT_SYSTEM, DIE_SIDES, SKILLS_5E } from './systems.js';
 
-export const ATTRIBUTES = ['strength', 'agility', 'intellect', 'will'];
 export const MAX_CHARACTERS = 40;
 export const MAX_SHORTCUTS = 24;
 export const MAX_HEALTH = 999; // also the cap for damage
@@ -20,19 +20,24 @@ function intIn(value, lo, hi, fallback = 0) {
   return Math.min(hi, Math.max(lo, Math.trunc(n)));
 }
 
-function cleanShortcut(input) {
+/** A Savage Worlds die size (4, 6, 8, 10 or 12), falling back to d6. */
+const dieSides = (v, fallback = 6) => (DIE_SIDES.includes(Number(v)) ? Number(v) : fallback);
+
+function cleanShortcut(input, sys) {
   const type = String(input?.type ?? '');
   if (!ROLL_TYPES.includes(type)) throw new RollError('A quick roll has an unknown type.');
   const label = cleanText(input.label, 40);
   if (!label) throw new RollError('Every quick roll needs a name.');
   const shortcut = { id: cleanText(input.id, 40) || makeId(), label, type };
-  if (type === 'd20') {
-    // An attribute (looked up on the character at roll time) and/or a flat bonus.
-    shortcut.attribute = ATTRIBUTES.includes(input.attribute) ? input.attribute : '';
+  if (type === 'd20' || type === 'trait') {
+    // What to roll (a key from the system's roll menu, looked up on the character at roll time) and/or a flat bonus.
+    const pick = String(input.attribute ?? '');
+    shortcut.attribute = /^[\w:.-]{1,60}$/.test(pick) ? pick : '';
     shortcut.bonus = intIn(input.bonus, -99, 99);
-    // Boons and banes saved with the roll (they cancel out when it's rolled).
-    shortcut.boons = intIn(input.boons, 0, MAX_BOONS_BANES);
-    shortcut.banes = intIn(input.banes, 0, MAX_BOONS_BANES);
+    // Boons and banes (Advantage and Disadvantage in 5e) saved with the roll; they cancel out when it's rolled.
+    const max = sys.bb?.max ?? 0;
+    shortcut.boons = intIn(input.boons, 0, max);
+    shortcut.banes = intIn(input.banes, 0, max);
     // Optionally roll damage dice together with the d20 (one Discord message for both).
     shortcut.withDamage = input.withDamage === true;
     shortcut.damage = '';
@@ -74,26 +79,65 @@ function cleanItem(input) {
 const cleanList = (list, clean, max) =>
   (Array.isArray(list) ? list : []).slice(0, max).map(clean).filter(Boolean);
 
+/** A list of 5e proficiencies: { 'save:dex': 1, 'skill:stealth': 2 }. Only valid, non-zero entries are kept. */
+function cleanProfs(input) {
+  const out = {};
+  for (const a of SYSTEMS.dnd5e.attrs) {
+    if (Number(input?.[`save:${a.key}`]) >= 1) out[`save:${a.key}`] = 1;
+  }
+  for (const k of SKILLS_5E) {
+    const v = intIn(input?.[`skill:${k.key}`], 0, 2);
+    if (v) out[`skill:${k.key}`] = v;
+  }
+  return out;
+}
+
+/** Savage Worlds skills: a name and a die. */
+function cleanSkill(input) {
+  const name = cleanText(input?.name, 30);
+  if (!name) return null;
+  return { id: cleanText(input.id, 40) || makeId(), name, sides: dieSides(input.sides) };
+}
+
 export function cleanCharacter(input, id = makeId()) {
   const name = cleanText(input?.name, 40);
   if (!name) throw new RollError('Give your character a name.');
   const color = /^#[0-9a-f]{6}$/i.test(input?.color ?? '') ? input.color.toLowerCase() : DEFAULT_COLOR;
   const avatar = String(input?.avatarUrl ?? '').trim();
   const avatarUrl = /^https:\/\/[^\s]{1,280}$/i.test(avatar) ? avatar : '';
+  // Characters saved before there were several games are Shadow of the Weird Wizard characters.
+  const system = SYSTEM_IDS.includes(input?.system) ? input.system : DEFAULT_SYSTEM;
+  const sys = SYSTEMS[system];
   const mods = {};
-  for (const a of ATTRIBUTES) mods[a] = intIn(input?.mods?.[a], -20, 20);
-  const shortcuts = Array.isArray(input?.shortcuts) ? input.shortcuts.slice(0, MAX_SHORTCUTS).map(cleanShortcut) : [];
+  for (const a of sys.attrs) {
+    mods[a.key] = sys.attrKind === 'die' ? dieSides(input?.mods?.[a.key], sys.attrDefault) : intIn(input?.mods?.[a.key], sys.attrMin, sys.attrMax, sys.attrDefault);
+  }
+  const shortcuts = Array.isArray(input?.shortcuts) ? input.shortcuts.slice(0, MAX_SHORTCUTS).map((s) => cleanShortcut(s, sys)) : [];
   // Health (the maximum) and Damage (taken so far) are tracked separately. 0 health = not set yet.
   const health = intIn(input?.health, 0, MAX_HEALTH);
   const damage = intIn(input?.damage, 0, MAX_HEALTH);
   const abilities = cleanList(input?.abilities, cleanAbility, MAX_ABILITIES);
   const equipment = cleanList(input?.equipment, cleanItem, MAX_ITEMS);
   const notes = cleanList(input?.notes, cleanAbility, MAX_NOTES); // same shape as an ability: title + description
-  // Short free-text stats (Size can be a fraction like 1/2, Speed might be "10 (fly 20)"), so no number-only rule.
+  // Three short free-text stats whose names depend on the game (Defense / Speed / Size, AC / Speed / Hit Dice ...).
+  // Size can be a fraction like 1/2 and Speed might be "10 (fly 20)", so there's no number-only rule.
+  // Characters saved before there were several games kept them as defense, speed and size.
   const stat = (v) => cleanText(v, MAX_STAT_LENGTH);
+  const stats = [input?.stat1 ?? input?.defense, input?.stat2 ?? input?.speed, input?.stat3 ?? input?.size].map(stat);
+  const tracks = {
+    wounds: intIn(input?.tracks?.wounds, 0, 9),
+    fatigue: intIn(input?.tracks?.fatigue, 0, 9),
+    bennies: intIn(input?.tracks?.bennies, 0, 99),
+  };
   return {
-    id, name, color, avatarUrl, mods, health, damage,
-    defense: stat(input?.defense), speed: stat(input?.speed), size: stat(input?.size),
+    id, system, name, color, avatarUrl, mods, health, damage,
+    stat1: stats[0], stat2: stats[1], stat3: stats[2],
+    level: intIn(input?.level, 1, 20, 1),
+    castAbility: SYSTEMS.dnd5e.attrs.some((a) => a.key === input?.castAbility) ? input.castAbility : 'int',
+    profs: cleanProfs(input?.profs),
+    skills: cleanList(input?.skills, cleanSkill, 40),
+    wildCard: input?.wildCard !== false,
+    tracks,
     abilities, equipment, notes, shortcuts,
   };
 }

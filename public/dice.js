@@ -1,20 +1,27 @@
-// Dice engine for Shadow of the Weird Wizard. Runs in the browser (and in Node for tests).
+// Dice engine for the tabletop systems the app supports. Runs in the browser (and in Node for tests).
 //
 // Rules implemented here:
-//   * Core roll: d20 + modifiers (an attribute and/or flat bonuses). There are no target
-//     numbers or success/failure verdicts: the DM reads the total. Crits are ignored.
-//   * Boons and banes cancel each other one-for-one. If any remain (max 3), roll that
-//     many d6, keep only the highest, and add it (boons) or subtract it (banes).
-//   * Boons/banes work the same way on damage and custom dice expressions.
+//   * Shadow of the Weird Wizard: d20 + modifiers. No target numbers or crits: the DM reads the
+//     total. Boons and banes cancel one-for-one; if any remain (max 3), roll that many d6, keep
+//     only the highest, and add it (boons) or subtract it (banes).
+//   * D&D 5e: d20 + modifiers, where "boons" are Advantage and "banes" are Disadvantage (roll two
+//     d20s, keep the higher or lower; they cancel and never stack). A natural 20 or 1 is noted, and
+//     a natural 20 doubles the damage dice when damage is rolled together with the attack.
+//   * Savage Worlds: a trait die plus a d6 Wild Die (keep the higher), both "acing" (a maximum roll
+//     is rolled again and added), plus modifiers. An optional target number gives success/raises,
+//     and snake eyes on the first rolls is a critical failure. Damage dice ace too.
 //
 // Everything takes an injectable `rand(sides) -> 1..sides` so it can be tested.
+
+import { DIE_SIDES } from './systems.js';
 
 export const MAX_BOONS_BANES = 3;
 export const MAX_DICE_PER_TERM = 50;
 export const MAX_DICE_TOTAL = 100;
 export const MAX_SIDES = 1000;
 export const MAX_MODIFIERS = 6;
-export const ROLL_TYPES = ['d20', 'damage', 'custom'];
+export const ROLL_TYPES = ['d20', 'trait', 'damage', 'custom'];
+export const MAX_ACES = 12; // a die can ace at most this many times in a row
 
 export class RollError extends Error {
   constructor(message) {
@@ -90,10 +97,44 @@ export function rollBoonsBanes(resolved, rand = defaultRand) {
   };
 }
 
-/** d20 + labelled modifiers (+/- the boon/bane die). No target: just the total. */
-export function rollD20({ modifiers = [], boons = 0, banes = 0 } = {}, rand = defaultRand) {
+/** Roll a die and, while it shows its maximum, roll again and add ("acing"). Returns every roll made. */
+export function rollAcing(sides, rand = defaultRand) {
+  const rolls = [];
+  let r;
+  do {
+    r = rand(sides);
+    rolls.push(r);
+  } while (r === sides && rolls.length < MAX_ACES);
+  return rolls;
+}
+
+const sum = (list) => list.reduce((a, b) => a + b, 0);
+
+/**
+ * d20 + labelled modifiers (+/- the boon/bane die). No target: just the total.
+ * With `advantage: true` the boons count as Advantage and the banes as Disadvantage instead:
+ * roll two d20s and keep the higher (or lower). They cancel and never stack.
+ */
+export function rollD20({ modifiers = [], boons = 0, banes = 0, advantage = false } = {}, rand = defaultRand) {
   const mods = cleanModifiers(modifiers);
   const modifier = mods.reduce((sum, m) => sum + m.value, 0);
+  if (advantage) {
+    const net = clampInt(boons, 0, MAX_BOONS_BANES) - clampInt(banes, 0, MAX_BOONS_BANES);
+    const first = rand(20);
+    const rolled = net === 0 ? [first] : [first, rand(20)];
+    const d20 = net > 0 ? Math.max(...rolled) : net < 0 ? Math.min(...rolled) : first;
+    return {
+      d20,
+      modifiers: mods,
+      modifier,
+      boons: 0,
+      banes: 0,
+      boonBane: null,
+      ...(net === 0 ? {} : { rolled, advantage: net > 0 ? 'advantage' : 'disadvantage' }),
+      ...(boons > 0 && banes > 0 ? { advantageCancelled: true } : {}),
+      total: d20 + modifier,
+    };
+  }
   const resolved = resolveBoonsBanes(boons, banes);
   const d20 = rand(20);
   const boonBane = rollBoonsBanes(resolved, rand);
@@ -164,14 +205,22 @@ function formatTerms(terms) {
     .join('');
 }
 
-/** Roll a dice expression, then add/subtract the boon/bane die if there is one. */
-export function rollExpression({ expression, boons = 0, banes = 0 } = {}, rand = defaultRand) {
+/**
+ * Roll a dice expression, then add/subtract the boon/bane die if there is one.
+ * `explode`: every die aces (Savage Worlds damage). `doubleDice`: roll twice as many dice (a 5e critical hit).
+ */
+export function rollExpression({ expression, boons = 0, banes = 0, explode = false, doubleDice = false } = {}, rand = defaultRand) {
   const terms = parseExpression(expression);
-  const groups = terms.map((t) =>
-    t.sides
-      ? { sign: t.sign, count: t.count, sides: t.sides, rolls: Array.from({ length: t.count }, () => rand(t.sides)) }
-      : { sign: t.sign, flat: t.flat },
-  );
+  const groups = terms.map((t) => {
+    if (!t.sides) return { sign: t.sign, flat: t.flat };
+    const count = doubleDice ? t.count * 2 : t.count;
+    const rolls = [];
+    for (let i = 0; i < count; i++) {
+      if (explode) rolls.push(...rollAcing(t.sides, rand));
+      else rolls.push(rand(t.sides));
+    }
+    return { sign: t.sign, count, sides: t.sides, rolls, ...(rolls.length > count ? { aced: true } : {}) };
+  });
   const subtotal = groups.reduce(
     (sum, g) => sum + g.sign * (g.rolls ? g.rolls.reduce((a, b) => a + b, 0) : g.flat),
     0,
@@ -189,9 +238,59 @@ export function rollExpression({ expression, boons = 0, banes = 0 } = {}, rand =
 }
 
 /**
+ * Savage Worlds trait roll: the trait die and (for Wild Cards) a d6 Wild Die, both acing. Keep the
+ * higher, add the modifiers. With a target number: success, and a raise for every 4 over it.
+ */
+export function rollTrait({ sides, wild = true, modifiers = [], target = null } = {}, rand = defaultRand) {
+  const s = Number(sides);
+  if (!DIE_SIDES.includes(s)) throw new RollError('Pick a trait to roll first.');
+  const mods = cleanModifiers(modifiers);
+  const modifier = mods.reduce((total, m) => total + m.value, 0);
+  const traitRolls = rollAcing(s, rand);
+  const wildRolls = wild ? rollAcing(6, rand) : null;
+  const traitTotal = sum(traitRolls);
+  const wildTotal = wildRolls ? sum(wildRolls) : 0;
+  const kept = wildRolls && wildTotal > traitTotal ? 'wild' : 'trait';
+  const total = (kept === 'wild' ? wildTotal : traitTotal) + modifier;
+  const criticalFailure = Boolean(wildRolls) && traitRolls[0] === 1 && wildRolls[0] === 1;
+
+  const tn = target === null || target === '' || target === undefined ? null : clampInt(target, 1, 99, null);
+  let outcome = null;
+  let raises = 0;
+  if (criticalFailure) outcome = 'critical failure';
+  else if (tn !== null) {
+    raises = total >= tn ? Math.floor((total - tn) / 4) : 0;
+    outcome = total < tn ? 'failure' : raises > 0 ? 'raise' : 'success';
+  }
+  return {
+    trait: { sides: s, rolls: traitRolls, total: traitTotal },
+    wild: wildRolls ? { sides: 6, rolls: wildRolls, total: wildTotal } : null,
+    kept,
+    modifiers: mods,
+    modifier,
+    total,
+    target: tn,
+    outcome,
+    raises,
+  };
+}
+
+/** The damage rolled together with an attack. Returns just what's needed to show it. */
+function rollTogetherDamage(request, rand, { explode = false, doubleDice = false } = {}) {
+  const expr = String(request.damage ?? '').trim();
+  if (!expr) return null;
+  const { expression, groups, total } = rollExpression({ expression: expr, explode, doubleDice }, rand);
+  return { expression, groups, total, ...(doubleDice ? { critical: true } : {}) };
+}
+
+/**
  * Perform a roll request from the page.
- * request: { type: 'd20' | 'damage' | 'custom', label, name, modifiers, expression, boons, banes,
- *            damage }   (damage: optional dice expression, only used with type 'd20')
+ * request: { type: 'd20' | 'trait' | 'damage' | 'custom', label, name, modifiers, expression, boons, banes,
+ *            advantage, crits, trait: { sides }, wild, target, damage, explodeDamage }
+ *   advantage: d20 only. Treat boons/banes as Advantage/Disadvantage.
+ *   crits:     d20 only. Note a natural 20 / 1, and double the damage dice on a natural 20.
+ *   damage:    optional dice expression rolled together with a d20 or trait roll.
+ *   explodeDamage: damage dice ace (Savage Worlds), for damage rolls and damage rolled together.
  * Returns a plain, JSON-friendly result object.
  */
 export function performRoll(request = {}, { rand = defaultRand, name } = {}) {
@@ -205,21 +304,31 @@ export function performRoll(request = {}, { rand = defaultRand, name } = {}) {
     name: cleanText(name ?? request.name, 40) || 'Someone',
     label: cleanText(request.label, 60),
   };
+  const explode = request.explodeDamage === true;
 
   if (type === 'd20') {
     const result = {
       ...base,
-      ...rollD20({ modifiers: request.modifiers, boons: request.boons, banes: request.banes }, rand),
+      ...rollD20({ modifiers: request.modifiers, boons: request.boons, banes: request.banes, advantage: request.advantage === true }, rand),
     };
-    // "Roll damage together": the damage dice are rolled in the same breath (no boons/banes on damage).
-    if (String(request.damage ?? '').trim()) {
-      const { expression, groups, total } = rollExpression({ expression: request.damage }, rand);
-      result.damage = { expression, groups, total };
-    }
+    if (request.crits === true && result.d20 === 20) result.natural = 'critical hit';
+    if (request.crits === true && result.d20 === 1) result.natural = 'natural 1';
+    // "Roll damage together": rolled in the same breath (no boons/banes on damage). A 5e natural 20 doubles the dice.
+    const damage = rollTogetherDamage(request, rand, { explode, doubleDice: result.natural === 'critical hit' });
+    if (damage) result.damage = damage;
+    return result;
+  }
+  if (type === 'trait') {
+    const result = {
+      ...base,
+      ...rollTrait({ sides: request.trait?.sides, wild: request.wild !== false, modifiers: request.modifiers, target: request.target }, rand),
+    };
+    const damage = rollTogetherDamage(request, rand, { explode });
+    if (damage) result.damage = damage;
     return result;
   }
   return {
     ...base,
-    ...rollExpression({ expression: request.expression, boons: request.boons, banes: request.banes }, rand),
+    ...rollExpression({ expression: request.expression, boons: request.boons, banes: request.banes, explode }, rand),
   };
 }

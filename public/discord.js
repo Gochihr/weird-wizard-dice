@@ -1,10 +1,12 @@
 // Turns a roll result into a Discord webhook message and sends it from the browser.
-// There are no targets or success/failure verdicts: the DM reads the total.
+// Shadow of the Weird Wizard and D&D 5e rolls show only the total (the DM reads it); Savage Worlds
+// rolls also show success and raises when a target number was given.
 
 const DEFAULT_COLOR = 0x8e6bd8;
-const TYPE_NAMES = { d20: 'd20', damage: 'Damage', custom: 'Roll' };
+const TYPE_NAMES = { d20: 'd20', trait: 'Trait', damage: 'Damage', custom: 'Roll' };
 
 const signed = (n) => (n < 0 ? `− ${Math.abs(n)}` : `+ ${n}`);
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 function boonBaneText(r) {
   const bb = r.boonBane;
@@ -15,14 +17,38 @@ function boonBaneText(r) {
   return `${sign} **${bb.kept}** ${word}${detail}`;
 }
 
+const modifierText = (m) => `${signed(m.value).replace(/(\d+)$/, '**$1**')}${m.label ? ` ${m.label}` : ''}`;
+
+/** Savage Worlds: "Trait d8 **9** (6+3) · Wild d6 ~~4~~", the kept die in bold and the other struck out. */
+function traitDiceText(r) {
+  const die = (d, name, kept) =>
+    `${name} d${d.sides} ${kept ? `**${d.total}**` : `~~${d.total}~~`}${d.rolls.length > 1 ? ` (${d.rolls.join('+')})` : ''}`;
+  const parts = [die(r.trait, 'Trait', r.kept === 'trait')];
+  if (r.wild) parts.push(die(r.wild, 'Wild', r.kept === 'wild'));
+  return parts.join(' · ');
+}
+
+/** "Success", "Success with 2 raises", "Failure", "Critical failure!" (empty when there was no target number). */
+export function describeOutcome(r) {
+  if (!r.outcome) return '';
+  if (r.outcome === 'critical failure') return 'Critical failure!';
+  const vs = r.target ? ` (target ${r.target})` : '';
+  if (r.outcome === 'failure') return `Failure${vs}`;
+  return r.raises ? `Success with ${plural(r.raises, 'raise')}${vs}` : `Success${vs}`;
+}
+
 /** Human-readable "how we got that number" line. */
 export function describeBreakdown(r) {
   const parts = [];
-  if (r.d20 !== undefined) {
-    parts.push(`d20 **${r.d20}**`);
+  if (r.trait) {
+    parts.push(traitDiceText(r));
+    for (const m of r.modifiers) if (m.value) parts.push(modifierText(m));
+  } else if (r.d20 !== undefined) {
+    const both = r.rolled ? ` (rolled ${r.rolled.join(' and ')}, ${r.advantage})` : '';
+    parts.push(`d20 **${r.d20}**${both}`);
     for (const m of r.modifiers) {
       if (!m.value && !m.label) continue;
-      parts.push(`${signed(m.value).replace(/(\d+)$/, '**$1**')}${m.label ? ` ${m.label}` : ''}`);
+      parts.push(modifierText(m));
     }
   } else {
     r.groups.forEach((g, i) => {
@@ -35,23 +61,28 @@ export function describeBreakdown(r) {
   if (bb) parts.push(bb);
   let text = parts.join(' ');
   if (r.boons && r.banes) {
-    const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
     const left = r.boons - r.banes;
     const outcome = left === 0 ? 'cancel out' : `cancel — ${plural(Math.abs(left), left > 0 ? 'boon' : 'bane')} left`;
     text += `\n*${plural(r.boons, 'boon')} and ${plural(r.banes, 'bane')} ${outcome}.*`;
   }
+  if (r.advantageCancelled && !r.advantage) text += '\n*Advantage and disadvantage cancel out.*';
+  if (r.natural) text += `\n**${r.natural === 'critical hit' ? 'Natural 20 — critical hit!' : 'Natural 1'}**`;
+  const verdict = describeOutcome(r);
+  if (verdict) text += `\n**${verdict}**`;
   return text;
 }
 
-/** The damage that was rolled together with a d20, as its own block under the main roll. */
+/** The damage that was rolled together with an attack, as its own block under the main roll. */
 function damageText(result) {
-  return result.damage ? `\n### Damage ${result.damage.total}\n${describeBreakdown(result.damage)}` : '';
+  if (!result.damage) return '';
+  const crit = result.damage.critical ? ' (critical hit: dice doubled)' : '';
+  return `\n### Damage ${result.damage.total}${crit}\n${describeBreakdown(result.damage)}`;
 }
 
 export function buildPayload(result, character = null) {
-  // A d20 rolled together with damage reads "Sword · d20 + Damage"; everything else is "d20 · Sword".
+  // A roll with damage rolled together reads "Sword · d20 + Damage"; everything else is "d20 · Sword".
   const title = result.damage
-    ? [result.label, 'd20 + Damage'].filter(Boolean).join(' · ')
+    ? [result.label, `${TYPE_NAMES[result.type]} + Damage`].filter(Boolean).join(' · ')
     : [TYPE_NAMES[result.type], result.label].filter(Boolean).join(' · ');
   // Tint the card with the character's colour so the DM can spot who rolled at a glance.
   const color = /^#[0-9a-f]{6}$/i.test(result.color ?? '') ? parseInt(result.color.slice(1), 16) : DEFAULT_COLOR;
@@ -76,8 +107,8 @@ export function buildPayload(result, character = null) {
 
 export function buildTestPayload() {
   return {
-    username: 'Dice Roller',
-    embeds: [{ title: 'Test message', description: 'The dice roller is connected to this channel. 🎲', color: DEFAULT_COLOR }],
+    username: 'Tabletop Companion',
+    embeds: [{ title: 'Test message', description: 'Tabletop Companion is connected to this channel. 🎲', color: DEFAULT_COLOR }],
     allowed_mentions: { parse: [] },
   };
 }

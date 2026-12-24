@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark light">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://discord.com https://discordapp.com; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-  <title>Weird Wizard Dice</title>
+  <title>Tabletop Companion</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -14,7 +14,10 @@
   <header class="top">
     <div class="brand">
       <img src="icon.svg" alt="" width="32" height="32">
-      <h1>Weird Wizard Dice</h1>
+      <div class="brand-text">
+        <h1>Tabletop Companion</h1>
+        <select id="system-select" class="system-select" aria-label="Game"></select>
+      </div>
     </div>
     <div class="top-actions">
       <span id="discord-pill" class="pill" role="status">Checking…</span>
@@ -41,43 +44,65 @@
         <h2 id="hp-h">Stats</h2>
         <div class="hp-tiles stats">
           <label class="hp-tile stat">
-            <span>Defense</span>
-            <input id="st-defense" maxlength="10" inputmode="numeric" autocomplete="off">
+            <span id="st-1-label">Defense</span>
+            <input id="st-1" maxlength="10" inputmode="numeric" autocomplete="off">
           </label>
           <label class="hp-tile stat">
-            <span>Speed</span>
-            <input id="st-speed" maxlength="10" inputmode="numeric" autocomplete="off">
+            <span id="st-2-label">Speed</span>
+            <input id="st-2" maxlength="10" inputmode="numeric" autocomplete="off">
           </label>
           <label class="hp-tile stat">
-            <span>Size</span>
-            <input id="st-size" maxlength="10" autocomplete="off">
+            <span id="st-3-label">Size</span>
+            <input id="st-3" maxlength="10" autocomplete="off">
           </label>
         </div>
-        <div class="hp-tiles">
-          <label class="hp-tile">
-            <span>Health</span>
-            <input id="hp-max" type="number" min="0" max="999" step="1" inputmode="numeric">
-          </label>
-          <label class="hp-tile dmg">
-            <span>Damage</span>
-            <input id="hp-damage" type="number" min="0" max="999" step="1" inputmode="numeric">
-          </label>
-          <div class="hp-tile left">
-            <span>Left</span>
-            <output id="hp-left" for="hp-max hp-damage">–</output>
+
+        <div id="health-tracker">
+          <div class="hp-tiles">
+            <label class="hp-tile">
+              <span id="hp-max-label">Health</span>
+              <input id="hp-max" type="number" min="0" max="999" step="1" inputmode="numeric">
+            </label>
+            <label class="hp-tile dmg">
+              <span id="hp-damage-label">Damage</span>
+              <input id="hp-damage" type="number" min="0" max="999" step="1" inputmode="numeric">
+            </label>
+            <div class="hp-tile left">
+              <span id="hp-left-label">Left</span>
+              <output id="hp-left" for="hp-max hp-damage">–</output>
+            </div>
+          </div>
+          <div id="hp-bar" class="hp-bar" role="progressbar" aria-label="Health left" aria-valuemin="0" aria-valuemax="100" hidden>
+            <div id="hp-fill" class="hp-fill"></div>
+          </div>
+          <div class="hp-actions">
+            <div class="hp-amount" role="group" aria-label="Amount">
+              <button id="hp-amt-minus" class="step-btn" type="button" aria-label="Lower amount">−</button>
+              <input id="hp-amount" type="number" min="1" max="999" step="1" value="1" inputmode="numeric" aria-label="Amount of damage or healing">
+              <button id="hp-amt-plus" class="step-btn" type="button" aria-label="Raise amount">+</button>
+            </div>
+            <button id="hp-hurt" class="btn hurt" type="button">Take damage</button>
+            <button id="hp-heal" class="btn ghost" type="button">Heal</button>
           </div>
         </div>
-        <div id="hp-bar" class="hp-bar" role="progressbar" aria-label="Health left" aria-valuemin="0" aria-valuemax="100" hidden>
-          <div id="hp-fill" class="hp-fill"></div>
-        </div>
-        <div class="hp-actions">
-          <div class="hp-amount" role="group" aria-label="Amount">
-            <button id="hp-amt-minus" class="step-btn" type="button" aria-label="Lower amount">−</button>
-            <input id="hp-amount" type="number" min="1" max="999" step="1" value="1" inputmode="numeric" aria-label="Amount of damage or healing">
-            <button id="hp-amt-plus" class="step-btn" type="button" aria-label="Raise amount">+</button>
+
+        <!-- Savage Worlds: Wounds, Fatigue and Bennies instead of Health and Damage -->
+        <div id="swade-tracker" class="hp-tiles" hidden>
+          <div class="hp-tile track dmg">
+            <span>Wounds</span>
+            <input id="tr-wounds" type="number" min="0" max="9" step="1" inputmode="numeric" aria-label="Wounds">
+            <div class="mini"><button class="step-btn" type="button" data-track="wounds" data-by="-1" aria-label="One fewer wound">−</button><button class="step-btn" type="button" data-track="wounds" data-by="1" aria-label="One more wound">+</button></div>
           </div>
-          <button id="hp-hurt" class="btn hurt" type="button">Take damage</button>
-          <button id="hp-heal" class="btn ghost" type="button">Heal</button>
+          <div class="hp-tile track">
+            <span>Fatigue</span>
+            <input id="tr-fatigue" type="number" min="0" max="9" step="1" inputmode="numeric" aria-label="Fatigue">
+            <div class="mini"><button class="step-btn" type="button" data-track="fatigue" data-by="-1" aria-label="One less fatigue">−</button><button class="step-btn" type="button" data-track="fatigue" data-by="1" aria-label="One more fatigue">+</button></div>
+          </div>
+          <div class="hp-tile track left">
+            <span>Bennies</span>
+            <input id="tr-bennies" type="number" min="0" max="99" step="1" inputmode="numeric" aria-label="Bennies">
+            <div class="mini"><button class="step-btn" type="button" data-track="bennies" data-by="-1" aria-label="Spend a benny">−</button><button class="step-btn" type="button" data-track="bennies" data-by="1" aria-label="Gain a benny">+</button></div>
+          </div>
         </div>
       </section>
 
@@ -88,9 +113,10 @@
 
       <section class="card" aria-labelledby="roll-h">
         <h2 id="roll-h">d20 roll</h2>
-        <div class="field">
+        <div id="picker-field" class="field">
           <span id="attr-label" class="label-like"><b>Attribute</b> <span class="muted">(optional)</span></span>
           <div id="attr-chips" class="chips" role="radiogroup" aria-labelledby="attr-label"></div>
+          <select id="attr-select" aria-labelledby="attr-label" hidden></select>
           <p id="attr-hint" class="hint" hidden>Make a character to save your attribute modifiers, or just use the bonus below.</p>
         </div>
         <div class="field">
@@ -101,14 +127,25 @@
             <button id="bonus-plus" class="step-btn" type="button" aria-label="Raise bonus">+</button>
           </div>
         </div>
-        <div class="bb-grid">
+        <div id="bb-grid" class="bb-grid">
           <div class="stepper boon" id="boon-stepper"></div>
           <div class="stepper bane" id="bane-stepper"></div>
+        </div>
+        <!-- Savage Worlds only -->
+        <div id="sw-extra" hidden>
+          <div class="inline-fields">
+            <label class="check-line"><input type="checkbox" id="sw-wild" checked> Wild Die</label>
+            <div class="field">
+              <label for="sw-target">Target number <span class="muted">(optional)</span></label>
+              <input id="sw-target" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="4">
+            </div>
+          </div>
+          <label id="sw-pen-row" class="check-line" hidden><input type="checkbox" id="sw-penalty" checked> <span id="sw-pen-text"></span></label>
         </div>
         <p id="roll-preview" class="hint" aria-live="polite"></p>
         <div class="row">
           <button id="roll-d20" class="btn big roll-btn" type="button">Roll d20</button>
-          <button id="save-d20" class="btn small ghost" type="button" title="Save this attribute, bonus, boons and banes as a one-tap button for your character">★ Save</button>
+          <button id="save-d20" class="btn small ghost" type="button" title="Save this setup as a one-tap button for your character">★ Save</button>
         </div>
       </section>
 
@@ -178,13 +215,14 @@
         <span class="label-like" id="c-color-label"><b>Colour</b></span>
         <div id="c-swatches" class="swatches" role="radiogroup" aria-labelledby="c-color-label"></div>
       </div>
-      <div class="field">
-        <label for="c-health">Health <span class="muted">(your maximum; damage is tracked on the main page)</span></label>
+      <div id="c-health-field" class="field">
+        <label for="c-health"><span id="c-health-label">Health</span> <span class="muted">(your maximum; damage is tracked on the main page)</span></label>
         <input id="c-health" type="number" min="0" max="999" step="1" inputmode="numeric" placeholder="0">
       </div>
-      <h3>Attribute modifiers</h3>
-      <p class="hint">Type the modifier for each attribute, like +1 or −1. These get added when you pick an attribute for a roll.</p>
+      <h3 id="c-attr-h">Attribute modifiers</h3>
+      <p id="c-attr-help" class="hint">Type the modifier for each attribute, like +1 or −1. These get added when you pick an attribute for a roll.</p>
       <div id="c-mods" class="mods-grid"></div>
+      <div id="c-extra"></div>
       <h3>Quick rolls</h3>
       <p class="hint">One-tap buttons for things you roll a lot, like an attribute roll with a bonus, or your weapon damage.</p>
       <div id="c-shortcuts"></div>
